@@ -372,8 +372,10 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 
     <section id="reelsView" class="hidden reels"></section>
 
-    <section id="groupsView" class="hidden">
-      <h2 class="section-title">Community Groups</h2>
+    <section id="inboxView" class="hidden">
+      <h2 class="section-title">Inbox</h2>
+      <p class="note">Messages are coming soon. Your groups are shown below.</p>
+      <h3 class="section-title">Community Groups</h3>
       <div id="groupList"></div>
     </section>
 
@@ -423,10 +425,9 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 
     <nav class="bottomnav" aria-label="Main">
       <button type="button" data-nav="feed" aria-pressed="true"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
-      <button type="button" data-nav="stories" aria-pressed="false"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg><span>Story</span></button>
       <button type="button" data-nav="reels" aria-pressed="false"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M10 8.5v7l5.5-3.5z"/></svg><span>Reels</span></button>
       <button type="button" class="plus" data-nav="create" aria-label="Create"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
-      <button type="button" data-nav="groups" aria-pressed="false"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5a5 5 0 0 1 5.5 5"/></svg><span>Groups</span></button>
+      <button type="button" data-nav="inbox" aria-pressed="false"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 13l2.5-8h13L21 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 13h5l1 2h6l1-2h5"/></svg><span>Inbox</span></button>
       <button type="button" data-nav="me" aria-pressed="false"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profile</span></button>
     </nav>
   </div>
@@ -796,11 +797,16 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
   }
 
   async function loadStories() {
-    const { data, error } = await db.from('stories').select('id,user_id,kind,text_body,bg,media_path,created_at,author:profiles!stories_user_id_fkey(username,display_name,avatar_url)').order('created_at', { ascending: true }).limit(100);
-    if (error) return toast(friendly(error));
+    const [storyRes, followRes] = await Promise.all([
+      db.from('stories').select('id,user_id,kind,text_body,bg,media_path,created_at,author:profiles!stories_user_id_fkey(username,display_name,avatar_url)').order('created_at', { ascending: true }).limit(100),
+      db.from('follows').select('following_id').eq('follower_id', state.me.id)
+    ]);
+    if (storyRes.error) return toast(friendly(storyRes.error));
+    // only my own stories and the stories of people I follow
+    const allowed = new Set([state.me.id, ...((followRes.data || []).map((r) => r.following_id))]);
     const groups = [];
     const index = new Map();
-    (data || []).forEach((s) => {
+    (storyRes.data || []).filter((s) => allowed.has(s.user_id)).forEach((s) => {
       if (!index.has(s.user_id)) {
         index.set(s.user_id, groups.length);
         groups.push({ user_id: s.user_id, author: s.author, items: [] });
@@ -835,7 +841,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
   }
 
   /* ---------- views ---------- */
-  const VIEW_IDS = { feed: '#feedView', reels: '#reelsView', groups: '#groupsView', ai: '#aiView', search: '#searchView', me: '#meView', admin: '#adminView' };
+  const VIEW_IDS = { feed: '#feedView', reels: '#reelsView', inbox: '#inboxView', ai: '#aiView', search: '#searchView', me: '#meView', admin: '#adminView' };
   function setView(v) {
     state.view = v;
     Object.entries(VIEW_IDS).forEach(([name, sel]) => $(sel).classList.toggle('hidden', name !== v));
@@ -1030,12 +1036,19 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
     let res;
     if (prev === kind) {
       res = await db.from('likes').delete().eq('post_id', postId).eq('user_id', state.me.id);
-    } else if (prev) {
-      res = await db.from('likes').update({ kind }).eq('post_id', postId).eq('user_id', state.me.id);
     } else {
-      res = await db.from('likes').insert({ post_id: postId, user_id: state.me.id, kind });
+      // upsert: if the row already exists (double tap, or another device), just change the reaction
+      res = await db.from('likes').upsert(
+        { post_id: postId, user_id: state.me.id, kind },
+        { onConflict: 'post_id,user_id' }
+      );
     }
-    if (res.error) return toast(friendly(res.error));
+    if (res.error) {
+      console.error('Like error:', res.error);
+      await loadPosts();
+      renderAll();
+      return toast(`Like failed: ${res.error.message || res.error.code || 'unknown error'}`);
+    }
     await loadPosts();
     renderAll();
   }
