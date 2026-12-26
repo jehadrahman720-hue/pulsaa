@@ -272,6 +272,103 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 
 .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));z-index:90;max-width:90vw;padding:12px 18px;border-radius:999px;background:#1f1f27;border:1px solid #3f3f46;color:#fff;font-size:14px;font-weight:600;text-align:center;pointer-events:none;opacity:0;transform:translate(-50%,16px);transition:opacity .25s,transform .25s}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+/* ================= Pulsaa design layer (v2) ================= */
+:root{
+  --bg:#07070a;
+  --card:#111116;
+  --card-2:#18181f;
+  --line:#25252e;
+  --text:#f5f5f7;
+  --muted:#9d9daa;
+  --pink:#ff3b6b;
+  --purple:#8b5cf6;
+  --radius:20px;
+  --shadow-1:0 1px 0 rgba(255,255,255,.04) inset,0 10px 30px -12px rgba(0,0,0,.7);
+  --shadow-2:0 1px 0 rgba(255,255,255,.06) inset,0 24px 60px -20px rgba(0,0,0,.85);
+  --grad:linear-gradient(135deg,#ff3b6b 0%,#c026d3 55%,#8b5cf6 100%);
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+html,body{background:radial-gradient(1200px 600px at 50% -10%,#1b0f1f 0%,#07070a 55%) fixed,#07070a}
+body{letter-spacing:.1px}
+h2.section-title{letter-spacing:-.3px}
+
+/* top bar: soft glass */
+.topbar{background:rgba(7,7,10,.72);border-bottom:1px solid rgba(255,255,255,.05);box-shadow:0 8px 24px -18px rgba(0,0,0,.9)}
+
+/* icon pills and buttons: lift + press */
+.icon-pill{background:linear-gradient(180deg,#1c1c24,#15151b);border-color:rgba(255,255,255,.06);box-shadow:var(--shadow-1);transition:transform .18s var(--ease),border-color .2s}
+.icon-pill:hover{border-color:rgba(255,255,255,.14)}
+.btn{transition:transform .18s var(--ease),box-shadow .25s var(--ease),background .25s,opacity .2s}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--grad);box-shadow:0 10px 28px -8px rgba(255,59,107,.55),0 1px 0 rgba(255,255,255,.25) inset}
+.btn-primary:hover{box-shadow:0 14px 34px -8px rgba(255,59,107,.7),0 1px 0 rgba(255,255,255,.25) inset}
+.btn-ghost{background:linear-gradient(180deg,#1d1d25,#16161c);border-color:rgba(255,255,255,.07);box-shadow:var(--shadow-1)}
+.btn-ghost:hover{border-color:rgba(255,255,255,.16)}
+
+/* fields: clear focus glow */
+.field input,.field select,.field textarea{background:#0c0c10;border-color:#2a2a34;transition:border-color .2s,box-shadow .2s}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--pink);box-shadow:0 0 0 4px rgba(255,59,107,.18)}
+
+/* avatars: subtle ring */
+.avatar{box-shadow:0 0 0 2px rgba(255,255,255,.06)}
+
+/* stories: glowing gradient ring */
+.ring{background:var(--grad);box-shadow:0 8px 22px -10px rgba(255,59,107,.6)}
+.ring.own{background:linear-gradient(135deg,#3f3f46,#27272a);box-shadow:none}
+.story-btn{transition:transform .2s var(--ease)}
+.story-btn:active{transform:scale(.94)}
+.story-name{font-size:12px;color:var(--muted)}
+
+/* post cards: depth and rhythm */
+.post{background:linear-gradient(180deg,var(--card-2),var(--card));border:1px solid rgba(255,255,255,.06);border-radius:var(--radius);box-shadow:var(--shadow-2)}
+.post-head{padding:16px 16px 10px}
+.post-body{padding:12px 16px 6px}
+.caption{color:#e4e4e7;line-height:1.5}
+.actions{border-top:1px solid rgba(255,255,255,.05)}
+.act{transition:color .2s,transform .15s var(--ease)}
+.act:active{transform:scale(.92)}
+.act.liked{color:var(--pink)}
+
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* sheets and overlays: blur and rounded top */
+.overlay{background:rgba(3,3,6,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fade .25s ease both}
+.sheet{background:linear-gradient(180deg,#17171e,#0e0e13);border-top:1px solid rgba(255,255,255,.06);border-radius:28px 28px 0 0;box-shadow:var(--shadow-2);animation:slideUp .35s var(--ease) both}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes slideUp{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
+
+/* chat bubbles */
+.bubble{background:linear-gradient(180deg,#1f1f28,#1a1a22);box-shadow:var(--shadow-1);border-radius:18px 18px 18px 6px}
+.bubble.mine{background:var(--grad);border-radius:18px 18px 6px 18px;box-shadow:0 10px 24px -12px rgba(255,59,107,.6)}
+.chat-list{scrollbar-width:none}
+.chat-list::-webkit-scrollbar{display:none}
+
+/* segmented tabs */
+.seg{background:#101015;border-color:rgba(255,255,255,.06);border-radius:16px}
+.seg button[aria-pressed="true"],.seg button[aria-selected="true"]{background:var(--grad);color:#fff;box-shadow:0 6px 18px -8px rgba(255,59,107,.6)}
+
+/* bottom nav: floating glass bar */
+.bottomnav{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));width:auto;max-width:460px;margin:0 auto;height:66px;padding:0 6px;border-radius:24px;background:rgba(14,14,19,.82);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.07);box-shadow:0 18px 40px -14px rgba(0,0,0,.9)}
+.bottomnav button{transition:transform .2s var(--ease),color .2s}
+.bottomnav button:active{transform:scale(.9)}
+.bottomnav button[aria-pressed="true"] .nav-ico{transform:translateY(-1px)}
+.bottomnav button[aria-pressed="true"]{color:#fff}
+.bottomnav .plus{width:54px;height:46px;border-radius:16px;box-shadow:0 10px 26px -8px rgba(255,59,107,.7)}
+.app{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+
+/* toast: glass pill */
+.toast{background:rgba(24,24,31,.92);border-color:rgba(255,255,255,.08);box-shadow:var(--shadow-2);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+
+/* conversation rows and requests */
+.conv-row{border-radius:16px;transition:background .2s}
+.conv-row:hover{background:rgba(255,255,255,.03)}
+.conv-row:active{background:rgba(255,255,255,.06)}
+.req-row{background:var(--card);border:1px solid rgba(255,255,255,.06);border-radius:18px;margin:8px 12px;padding:14px;box-shadow:var(--shadow-1)}
+
+/* reduced motion: respect the person's setting */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important;scroll-behavior:auto !important}
+}
 </style>
 </head>
 <body>
