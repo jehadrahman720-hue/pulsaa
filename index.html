@@ -234,6 +234,21 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 .link{background:none;border:0;padding:0;min-height:0;color:var(--text);font-weight:700;font-size:15px;cursor:pointer}
 .clike{min-height:34px;padding:0 10px;border:0;border-radius:10px;background:#1c1c22;color:var(--muted);font-size:13px;font-weight:700;margin-top:6px}
 .clike[aria-pressed="true"]{color:var(--pink)}
+.chat-sheet{max-height:86vh;max-height:86dvh}
+.chat-list{list-style:none;margin:0;padding:8px 0;display:flex;flex-direction:column;gap:8px;overflow-y:auto;flex:1;min-height:220px}
+.bubble{max-width:78%;padding:9px 12px;border-radius:16px;background:#1c1c22;font-size:15px;word-wrap:break-word}
+.bubble.mine{align-self:flex-end;background:linear-gradient(90deg,var(--pink),var(--purple));color:#fff}
+.bubble p{margin:0}
+.bubble img{max-width:100%;border-radius:12px;display:block}
+.seen{align-self:flex-end;font-size:11px;color:var(--muted)}
+.chat-photo{min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px}
+.chat-photo input{display:none}
+.conv-row{display:flex;gap:12px;align-items:center;width:100%;min-height:60px;padding:10px 6px;border:0;background:none;color:inherit;text-align:left}
+.conv-row .conv-last{display:block;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conv-row.unread .conv-last{color:#fff;font-weight:700}
+.unread-dot{width:10px;height:10px;border-radius:50%;background:var(--pink);flex:0 0 auto}
+.mdel{margin-top:4px;border:0;background:none;color:rgba(255,255,255,.75);font-size:12px;font-weight:700;padding:2px 0;text-decoration:underline}
+.req-row{padding:12px 6px;border-bottom:1px solid var(--line)}
 .htag{background:none;border:0;padding:0;min-height:0;color:#f9a8d4;font:inherit;font-weight:700;cursor:pointer}
 .topbar-actions{gap:6px}
 .topbar-actions .icon-pill{width:38px;height:38px}
@@ -374,9 +389,14 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 
     <section id="inboxView" class="hidden">
       <h2 class="section-title">Inbox</h2>
-      <p class="note">Messages are coming soon. Your groups are shown below.</p>
-      <h3 class="section-title">Community Groups</h3>
-      <div id="groupList"></div>
+      <div class="seg" role="group" aria-label="Inbox tabs">
+        <button type="button" data-itab="messages" aria-pressed="true">Messages</button>
+        <button type="button" data-itab="groups" aria-pressed="false">Groups</button>
+      </div>
+      <div id="inboxMessages"></div>
+      <div id="inboxGroups" class="hidden">
+        <div id="groupList"></div>
+      </div>
     </section>
 
     <section id="aiView" class="hidden">
@@ -513,6 +533,24 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
     </div>
   </div>
 
+  <!-- ================= CHAT ================= -->
+  <div class="overlay hidden" id="chatSheet" role="dialog" aria-modal="true" aria-labelledby="chatTitle">
+    <div class="sheet chat-sheet">
+      <div class="sheet-head">
+        <h2 id="chatTitle">Message</h2>
+        <button class="icon-btn" id="chatClose" type="button" aria-label="Close chat">×</button>
+      </div>
+      <p class="note hidden" id="chatNote"></p>
+      <ul class="chat-list" id="chatList"></ul>
+      <form class="comment-form" id="chatForm">
+        <label class="sr" for="chatInput">Write a message</label>
+        <input id="chatInput" maxlength="1000" placeholder="Message…" autocomplete="off">
+        <label class="btn btn-ghost chat-photo" aria-label="Send a photo">📷<input type="file" id="chatPhoto" accept="image/*"></label>
+        <button class="btn btn-primary" type="submit">Send</button>
+      </form>
+    </div>
+  </div>
+
   <!-- ================= STORY VIEWER ================= -->
   <div class="viewer hidden" id="viewer" role="dialog" aria-modal="true" aria-label="Stories">
     <div class="vscreen" id="vScreen">
@@ -639,7 +677,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
     activePostId: null, composerKind: 'video', storyMode: 'text', storyBg: 0,
     composerFile: null, composerOk: false, composerIdeas: [], authMode: 'login',
     reelObserver: null, profileId: null, follows: new Set(), followers: {}, following: {}, pendingAvatar: null, extraPosts: [],
-    blockedIds: new Set(), savedIds: new Set(), unread: 0, replyTo: null, viewPosts: []
+    blockedIds: new Set(), savedIds: new Set(), unread: 0, replyTo: null, viewPosts: [], convs: [], chatId: null
   };
   const viewer = { g: 0, i: 0, el: 0, timer: null, sid: null };
   const STORY_MS = 5000;
@@ -782,6 +820,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
   async function loadAll() {
     await Promise.all([loadPosts(), loadStories(), loadGroups(), loadFollows(), loadBlocks(), loadUnread()]);
     renderAll();
+    subscribeMessages();
   }
 
   async function loadPosts() {
@@ -851,6 +890,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
     if (v === 'admin') renderAdmin();
     if (v === 'me') renderProfile();
     if (v === 'search') renderSearch();
+    if (v === 'inbox') refreshInbox();
     window.scrollTo(0, 0);
   }
 
@@ -1403,7 +1443,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
       ? `<button class="btn btn-ghost" type="button" data-pact="edit">Edit profile</button><button class="btn btn-ghost" type="button" data-pact="logout">Log out</button>${state.me.role === 'admin' ? '<button class="btn btn-primary" type="button" data-pact="admin">Admin panel</button>' : ''}`
       : blocked
         ? `<button class="btn btn-ghost" type="button" data-pact="unblock" data-uid="${p.id}">Unblock</button>`
-        : `<button class="btn ${following ? 'btn-ghost' : 'btn-primary'}" type="button" data-pact="follow" data-uid="${p.id}">${following ? 'Following' : 'Follow'}</button><button class="btn btn-ghost" type="button" data-pact="block" data-uid="${p.id}">Block</button><button class="btn btn-ghost" type="button" data-pact="report-user" data-uid="${p.id}">Report</button>`;
+        : `<button class="btn btn-ghost" type="button" data-pact="message" data-uid="${p.id}">Message</button><button class="btn ${following ? 'btn-ghost' : 'btn-primary'}" type="button" data-pact="follow" data-uid="${p.id}">${following ? 'Following' : 'Follow'}</button><button class="btn btn-ghost" type="button" data-pact="block" data-uid="${p.id}">Block</button><button class="btn btn-ghost" type="button" data-pact="report-user" data-uid="${p.id}">Report</button>`;
     const postsHtml = blocked
       ? '<p class="empty-note">You blocked this user. Tap Unblock to see their posts.</p>'
       : (mine.length ? mine.map(postCard).join('') : '<p class="empty-note">No posts yet.</p>');
@@ -1814,9 +1854,237 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
   function closeAllOverlays() {
     $('#composer').classList.add('hidden');
     $('#comments').classList.add('hidden');
+    closeChat();
     closeViewer();
     $('#userMenu').classList.add('hidden');
   }
+
+  /* ---------- Phase 1: direct messages ---------- */
+  let chatTimer = null;
+  const otherOf = (c) => (c.user_a === state.me.id ? c.user_b : c.user_a);
+  const previewOf = (m) => {
+    if (!m) return 'No messages yet';
+    if (m.media_path) return '📷 Photo';
+    return m.body || '';
+  };
+
+  // load all my chats with the other person's name, last message and unread count
+  async function loadInbox() {
+    const { data: convs, error } = await db.from('conversations')
+      .select('id,user_a,user_b,requested_by,status,last_message_at')
+      .order('last_message_at', { ascending: false })
+      .limit(100);
+    if (error) return toast(friendly(error));
+    const list = convs || [];
+    const ids = list.map((c) => c.id);
+    const people = [...new Set(list.map(otherOf))];
+    const [profRes, msgRes] = await Promise.all([
+      people.length ? db.from('profiles').select('id,username,display_name,avatar_url').in('id', people) : Promise.resolve({ data: [] }),
+      ids.length ? db.from('messages').select('conversation_id,sender_id,body,media_path,read_at,created_at').in('conversation_id', ids).order('created_at', { ascending: false }).limit(500) : Promise.resolve({ data: [] })
+    ]);
+    const byId = new Map((profRes.data || []).map((p) => [p.id, p]));
+    const last = new Map();
+    const unread = new Map();
+    (msgRes.data || []).forEach((m) => {
+      if (!last.has(m.conversation_id)) last.set(m.conversation_id, m);
+      if (m.sender_id !== state.me.id && !m.read_at) unread.set(m.conversation_id, (unread.get(m.conversation_id) || 0) + 1);
+    });
+    state.convs = list.map((c) => {
+      const oid = otherOf(c);
+      return { ...c, other: byId.get(oid) || { id: oid, display_name: 'User', username: '', avatar_url: '' }, last: last.get(c.id) || null, unread: unread.get(c.id) || 0 };
+    });
+  }
+
+  function renderInboxMessages() {
+    const el = $('#inboxMessages');
+    const requests = state.convs.filter((c) => c.status === 'pending' && c.requested_by !== state.me.id);
+    const sent = state.convs.filter((c) => c.status === 'pending' && c.requested_by === state.me.id);
+    const chats = state.convs.filter((c) => c.status === 'accepted');
+    const row = (c) => `
+      <button class="conv-row${c.unread ? ' unread' : ''}" type="button" data-conv="${c.id}">
+        ${avatar(c.other.display_name, c.other.id, 'sm', c.other.avatar_url)}
+        <span class="grow"><span class="name">${esc(c.other.display_name)}</span><span class="conv-last">${esc(previewOf(c.last))}</span></span>
+        ${c.unread ? `<span class="unread-dot" aria-label="${c.unread} new"></span>` : ''}
+      </button>`;
+    const reqRow = (c) => `
+      <div class="req-row">
+        <p class="name">${esc(c.other.display_name)} <span class="handle">@${esc(c.other.username)}</span></p>
+        <p class="note">${esc(previewOf(c.last))}</p>
+        <div class="prof-actions">
+          <button class="btn btn-primary" type="button" data-req="accept" data-conv="${c.id}">Accept</button>
+          <button class="btn btn-ghost" type="button" data-req="decline" data-conv="${c.id}">Decline</button>
+        </div>
+      </div>`;
+    el.innerHTML = `
+      ${requests.length ? `<h3 class="section-sub">Message requests</h3>${requests.map(reqRow).join('')}` : ''}
+      ${sent.length ? `<h3 class="section-sub">Sent requests</h3>${sent.map(row).join('')}` : ''}
+      <h3 class="section-sub">Chats</h3>
+      ${chats.length ? chats.map(row).join('') : '<p class="empty-note">No chats yet. Open someone\'s profile and tap Message.</p>'}`;
+  }
+
+  async function refreshInbox() {
+    await loadInbox();
+    renderInboxMessages();
+  }
+
+  async function respondRequest(id, action) {
+    const res = action === 'accept'
+      ? await db.from('conversations').update({ status: 'accepted' }).eq('id', id)
+      : await db.from('conversations').delete().eq('id', id);
+    if (res.error) return toast(friendly(res.error));
+    await refreshInbox();
+    toast(action === 'accept' ? 'Request accepted' : 'Request declined');
+  }
+
+  // start (or reopen) a chat from someone's profile
+  async function openMessageWith(uid) {
+    if (!uid || uid === state.me.id) return;
+    if (state.me.banned) return toast('Your account is banned.');
+    if (state.blockedIds.has(uid)) return toast('Unblock this user first.');
+    await loadInbox();
+    let c = state.convs.find((x) => otherOf(x) === uid);
+    if (!c) {
+      const mine = state.me.id;
+      const following = state.follows.has(`${mine}>${uid}`);
+      const { data, error } = await db.from('conversations').insert({
+        user_a: mine < uid ? mine : uid,
+        user_b: mine < uid ? uid : mine,
+        requested_by: mine,
+        status: following ? 'accepted' : 'pending'
+      }).select('id').single();
+      if (error) return toast(friendly(error));
+      await loadInbox();
+      c = state.convs.find((x) => x.id === data.id);
+    }
+    if (!c) return toast('Could not open this chat.');
+    openChat(c.id);
+  }
+
+  async function openChat(convId) {
+    const c = state.convs.find((x) => x.id === convId);
+    if (!c) return;
+    state.chatId = convId;
+    $('#chatTitle').textContent = c.other.display_name;
+    $('#chatSheet').classList.remove('hidden');
+    await paintChat();
+    clearInterval(chatTimer);
+    chatTimer = setInterval(paintChat, 8000); // backup refresh; live updates come from Realtime
+    setTimeout(() => { $('#chatList').scrollTop = 1e9; }, 80);
+  }
+
+  function closeChat() {
+    clearInterval(chatTimer);
+    chatTimer = null;
+    state.chatId = null;
+    const sheet = $('#chatSheet');
+    if (sheet) sheet.classList.add('hidden');
+  }
+
+  async function paintChat() {
+    if (!state.chatId) return;
+    const { data, error } = await db.from('messages')
+      .select('id,sender_id,body,media_path,read_at,created_at')
+      .eq('conversation_id', state.chatId)
+      .order('created_at', { ascending: true })
+      .limit(200);
+    if (error) { $('#chatList').innerHTML = `<li class="empty-note">${esc(friendly(error))}</li>`; return; }
+    const list = data || [];
+    const bubbles = list.map((m) => {
+      const mine = m.sender_id === state.me.id;
+      return `
+      <li class="bubble${mine ? ' mine' : ''}">
+        ${m.media_path ? `<img src="${esc(publicUrl(m.media_path))}" alt="Photo" loading="lazy">` : ''}
+        ${m.body ? `<p>${esc(m.body)}</p>` : ''}
+        ${mine ? `<button class="mdel" type="button" data-mdel="${m.id}" data-media="${esc(m.media_path || '')}">Delete</button>` : ''}
+      </li>`;
+    }).join('');
+    const lastMine = [...list].reverse().find((m) => m.sender_id === state.me.id);
+    const seen = lastMine && lastMine.read_at ? '<li class="seen">Seen</li>' : '';
+    $('#chatList').innerHTML = (bubbles || '<li class="empty-note">Say hello 👋</li>') + seen;
+    const c = state.convs.find((x) => x.id === state.chatId);
+    const note = $('#chatNote');
+    if (c && c.status === 'pending') {
+      note.textContent = c.requested_by === state.me.id
+        ? 'Waiting for them to accept your message request.'
+        : 'This is a message request. Accept it in Inbox to reply.';
+      note.classList.remove('hidden');
+    } else {
+      note.classList.add('hidden');
+    }
+    // mark their messages as read
+    const unreadIds = list.filter((m) => m.sender_id !== state.me.id && !m.read_at).map((m) => m.id);
+    if (unreadIds.length) await db.from('messages').update({ read_at: new Date().toISOString() }).in('id', unreadIds);
+  }
+
+  async function sendMessage(fields) {
+    if (!state.chatId) return;
+    const { error } = await db.from('messages').insert({ conversation_id: state.chatId, sender_id: state.me.id, ...fields });
+    if (error) return toast(friendly(error));
+    await paintChat();
+  }
+
+  async function deleteMessage(id, mediaPath) {
+    if (!window.confirm('Delete this message?')) return;
+    const { error } = await db.from('messages').delete().eq('id', id);
+    if (error) return toast(friendly(error));
+    if (mediaPath) await db.storage.from(BUCKET).remove([mediaPath]);
+    await paintChat();
+    toast('Message deleted');
+  }
+
+  // live updates: new or deleted messages and new chat requests appear without reloading
+  let rtChannel = null;
+  function subscribeMessages() {
+    if (rtChannel) db.removeChannel(rtChannel);
+    const refresh = () => {
+      if (state.chatId) paintChat();
+      if (!$('#inboxView').classList.contains('hidden')) refreshInbox();
+    };
+    rtChannel = db.channel('pulsaa-messages')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, refresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'conversations' }, refresh)
+      .subscribe();
+  }
+
+  $('#chatList').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-mdel]');
+    if (b) deleteMessage(b.dataset.mdel, b.dataset.media);
+  });
+
+  // inbox tabs: Messages / Groups
+  $$('[data-itab]').forEach((b) => b.addEventListener('click', () => {
+    const tab = b.dataset.itab;
+    $$('[data-itab]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    $('#inboxMessages').classList.toggle('hidden', tab !== 'messages');
+    $('#inboxGroups').classList.toggle('hidden', tab !== 'groups');
+  }));
+  $('#inboxMessages').addEventListener('click', (e) => {
+    const r = e.target.closest('[data-req]');
+    if (r) return respondRequest(r.dataset.conv, r.dataset.req);
+    const c = e.target.closest('[data-conv]');
+    if (c) openChat(c.dataset.conv);
+  });
+  $('#chatClose').addEventListener('click', closeChat);
+  $('#chatForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = $('#chatInput');
+    const body = input.value.trim();
+    if (!body) return;
+    if (state.me.banned) return toast('Your account is banned.');
+    input.value = '';
+    await sendMessage({ body });
+  });
+  $('#chatPhoto').addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file || !state.chatId) return;
+    try {
+      const path = await uploadMedia(file);
+      await sendMessage({ media_path: path });
+    } catch (err) {
+      toast(friendly(err));
+    }
+  });
 
   /* ---------- event wiring ---------- */
   // auth
@@ -1988,6 +2256,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
     if (b.dataset.pact === 'admin') return setView('admin');
     if (b.dataset.pact === 'edit') return openEditProfile();
     if (b.dataset.pact === 'follow') return toggleFollow(b.dataset.uid);
+    if (b.dataset.pact === 'message') return openMessageWith(b.dataset.uid);
     if (b.dataset.pact === 'block') return setBlock(b.dataset.uid, true);
     if (b.dataset.pact === 'unblock') return setBlock(b.dataset.uid, false);
     if (b.dataset.pact === 'report-user') return reportUser(b.dataset.uid);
