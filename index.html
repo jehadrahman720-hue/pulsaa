@@ -363,6 +363,8 @@ h2.section-title{letter-spacing:-.3px}
 .conv-row{border-radius:16px;transition:background .2s}
 .conv-row:hover{background:rgba(255,255,255,.03)}
 .conv-row:active{background:rgba(255,255,255,.06)}
+.group-form{display:flex;flex-direction:column;gap:12px;margin:8px 12px 16px;padding:14px;background:var(--card);border:1px solid rgba(255,255,255,.06);border-radius:var(--radius);box-shadow:var(--shadow-1)}
+.group-actions{display:flex;gap:8px;align-items:center;flex:none}
 .req-row{background:var(--card);border:1px solid rgba(255,255,255,.06);border-radius:18px;margin:8px 12px;padding:14px;box-shadow:var(--shadow-1)}
 
 /* reduced motion: respect the person's setting */
@@ -492,6 +494,19 @@ h2.section-title{letter-spacing:-.3px}
       </div>
       <div id="inboxMessages"></div>
       <div id="inboxGroups" class="hidden">
+        <form class="group-form" id="groupForm">
+          <h3 class="section-sub">Create a group</h3>
+          <div class="field">
+            <label for="groupName">Group name</label>
+            <input id="groupName" maxlength="60" placeholder="e.g. Short video creators" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="groupDesc">About the group</label>
+            <input id="groupDesc" maxlength="160" placeholder="What is this group about?" autocomplete="off">
+          </div>
+          <button class="btn btn-primary block" type="submit">Create group</button>
+        </form>
+        <h3 class="section-sub">All groups</h3>
         <div id="groupList"></div>
       </div>
     </section>
@@ -956,7 +971,7 @@ h2.section-title{letter-spacing:-.3px}
 
   async function loadGroups() {
     const [g, m] = await Promise.all([
-      db.from('groups').select('id,name,description').order('created_at', { ascending: true }),
+      db.from('groups').select('id,name,description,created_by').order('created_at', { ascending: true }),
       db.from('group_members').select('group_id,user_id')
     ]);
     if (g.error) return toast(friendly(g.error));
@@ -1489,7 +1504,10 @@ h2.section-title{letter-spacing:-.3px}
             <p class="handle">${count.toLocaleString()} members</p>
             <p class="gdesc">${esc(g.description || '')}</p>
           </div>
-          <button class="btn small ${joined ? 'btn-ghost' : 'btn-primary'}" type="button" data-group-id="${g.id}" aria-pressed="${joined}">${joined ? 'Joined' : 'Join'}</button>
+          <div class="group-actions">
+            ${g.created_by === state.me.id ? `<button class="btn small btn-ghost" type="button" data-group-del="${g.id}">Delete</button>` : ''}
+            <button class="btn small ${joined ? 'btn-ghost' : 'btn-primary'}" type="button" data-group-id="${g.id}" aria-pressed="${joined}">${joined ? 'Joined' : 'Join'}</button>
+          </div>
         </div>`;
     }).join('') : '<p class="empty">No groups yet.</p>';
   }
@@ -2318,7 +2336,32 @@ h2.section-title{letter-spacing:-.3px}
     setView('search');
   });
 
-  // groups
+  // groups: create, delete own, join or leave
+  $('#groupForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (state.me.banned) return toast('Your account is banned.');
+    const name = $('#groupName').value.trim();
+    const description = $('#groupDesc').value.trim();
+    if (!name) return toast('Give the group a name.');
+    const { error } = await db.from('groups').insert({ name, description: description || null, created_by: state.me.id });
+    if (error) return toast(friendly(error));
+    $('#groupName').value = '';
+    $('#groupDesc').value = '';
+    await loadGroups();
+    renderGroups();
+    toast('Group created');
+  });
+  $('#groupList').addEventListener('click', async (e) => {
+    const d = e.target.closest('[data-group-del]');
+    if (d) {
+      if (!window.confirm('Delete this group for everyone?')) return;
+      const { error } = await db.from('groups').delete().eq('id', d.dataset.groupDel);
+      if (error) return toast(friendly(error));
+      await loadGroups();
+      renderGroups();
+      return toast('Group deleted');
+    }
+  });
   $('#groupList').addEventListener('click', async (e) => {
     const b = e.target.closest('[data-group-id]');
     if (!b) return;
