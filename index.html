@@ -797,8 +797,10 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
   }
 
   async function loadStories() {
+    // a story disappears 24 hours after it was made
+    const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     const [storyRes, followRes] = await Promise.all([
-      db.from('stories').select('id,user_id,kind,text_body,bg,media_path,created_at,author:profiles!stories_user_id_fkey(username,display_name,avatar_url)').order('created_at', { ascending: true }).limit(100),
+      db.from('stories').select('id,user_id,kind,text_body,bg,media_path,created_at,author:profiles!stories_user_id_fkey(username,display_name,avatar_url)').gt('created_at', cutoff).order('created_at', { ascending: true }).limit(100),
       db.from('follows').select('following_id').eq('follower_id', state.me.id)
     ]);
     if (storyRes.error) return toast(friendly(storyRes.error));
@@ -806,7 +808,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
     const allowed = new Set([state.me.id, ...((followRes.data || []).map((r) => r.following_id))]);
     const groups = [];
     const index = new Map();
-    (storyRes.data || []).filter((s) => allowed.has(s.user_id)).forEach((s) => {
+    (storyRes.data || []).filter((s) => allowed.has(s.user_id) && new Date(s.created_at).getTime() > Date.now() - 24 * 60 * 60 * 1000).forEach((s) => {
       if (!index.has(s.user_id)) {
         index.set(s.user_id, groups.length);
         groups.push({ user_id: s.user_id, author: s.author, items: [] });
