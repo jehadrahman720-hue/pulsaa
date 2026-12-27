@@ -703,6 +703,35 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     </div>
   </div>
 
+  <!-- ================= SECURITY SHEET ================= -->
+  <div class="overlay hidden" id="securitySheet" role="dialog" aria-modal="true" aria-labelledby="secTitle">
+    <div class="sheet tall">
+      <div class="sheet-head">
+        <h2 id="secTitle">Security</h2>
+        <button class="icon-btn" type="button" data-close="securitySheet" aria-label="Close">×</button>
+      </div>
+      <div class="field"><label>Login email</label><p class="name" id="secEmail"></p></div>
+      <h3 class="section-sub">Change password</h3>
+      <div class="field"><label for="secPass">New password</label><input id="secPass" type="password" autocomplete="new-password" placeholder="At least 6 characters"></div>
+      <div class="field"><label for="secPass2">Confirm new password</label><input id="secPass2" type="password" autocomplete="new-password"></div>
+      <p class="err" id="secErr" role="alert"></p>
+      <button class="btn btn-primary block" id="secChangePass" type="button">Change password</button>
+      <h3 class="section-sub">Other devices</h3>
+      <button class="btn btn-ghost block" id="secLogoutOthers" type="button">Log out other devices</button>
+    </div>
+  </div>
+
+  <!-- ================= FOLLOWERS / FOLLOWING LIST ================= -->
+  <div class="overlay hidden" id="peopleSheet" role="dialog" aria-modal="true" aria-labelledby="peopleTitle">
+    <div class="sheet tall">
+      <div class="sheet-head">
+        <h2 id="peopleTitle">Followers</h2>
+        <button class="icon-btn" type="button" data-close="peopleSheet" aria-label="Close">×</button>
+      </div>
+      <div id="peopleList"></div>
+    </div>
+  </div>
+
   <!-- ================= REACTION PICKER ================= -->
 <div class="overlay hidden" id="reactSheet" role="dialog" aria-modal="true" aria-label="Choose reaction">
   <div class="sheet">
@@ -1668,7 +1697,58 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     });
   }
 
+  /* ---------- step 4: security and people lists ---------- */
+  function openSecurity() {
+    const email = (state.session && state.session.user && state.session.user.email) || '';
+    const parts = email.split('@');
+    const shown = email ? parts[0].slice(0, 2) + '***@' + (parts[1] || '') : 'Not available';
+    $('#secEmail').textContent = shown;
+    $('#secErr').textContent = '';
+    $('#securitySheet').classList.remove('hidden');
+  }
+
+  async function changePassword() {
+    const p1 = $('#secPass').value;
+    const p2 = $('#secPass2').value;
+    $('#secErr').textContent = '';
+    if (p1.length < 6) { $('#secErr').textContent = 'Password must be at least 6 characters.'; return; }
+    if (p1 !== p2) { $('#secErr').textContent = 'Passwords do not match.'; return; }
+    setBusy('#secChangePass', true);
+    try {
+      const { error } = await db.auth.updateUser({ password: p1 });
+      if (error) { $('#secErr').textContent = friendly(error); return; }
+      $('#secPass').value = '';
+      $('#secPass2').value = '';
+      toast('Password changed');
+    } finally {
+      setBusy('#secChangePass', false, 'Change password');
+    }
+  }
+
+  async function logoutOthers() {
+    if (!window.confirm('Log out from all your other devices?')) return;
+    const { error } = await db.auth.signOut({ scope: 'others' });
+    if (error) return toast(friendly(error));
+    toast('Other devices logged out');
+  }
+
+  async function openPeople(kind, uid) {
+    $('#peopleTitle').textContent = kind === 'followers' ? 'Followers' : 'Following';
+    $('#peopleList').innerHTML = '<p class="empty-note">Loading…</p>';
+    $('#peopleSheet').classList.remove('hidden');
+    const { data, error } = kind === 'followers'
+      ? await db.from('follows').select('follower_id').eq('following_id', uid)
+      : await db.from('follows').select('following_id').eq('follower_id', uid);
+    if (error) { $('#peopleList').innerHTML = `<p class="empty-note">${esc(friendly(error))}</p>`; return; }
+    const ids = (data || []).map((r) => (kind === 'followers' ? r.follower_id : r.following_id));
+    if (!ids.length) { $('#peopleList').innerHTML = '<p class="empty-note">No one yet.</p>'; return; }
+    const { data: people } = await db.from('profiles').select('id,username,display_name,avatar_url').in('id', ids);
+    const list = (people || []).filter((u) => !state.blockedIds.has(u.id));
+    $('#peopleList').innerHTML = list.length ? list.map(userRow).join('') : '<p class="empty-note">No one yet.</p>';
+  }
+
   function openProfile(id) {
+    $('#peopleSheet').classList.add('hidden');
     $('#notesSheet').classList.add('hidden');
     $('#comments').classList.add('hidden');
     state.profileId = id;
@@ -1697,7 +1777,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
       state.viewPosts = saved;
     }
     const actions = isMe
-      ? `<button class="btn btn-ghost" type="button" data-pact="edit">Edit profile</button><button class="btn btn-ghost" type="button" data-pact="theme">${document.documentElement.dataset.theme === 'light' ? 'Dark mode' : 'Light mode'}</button><button class="btn btn-ghost" type="button" data-pact="logout">Log out</button>${state.me.role === 'admin' ? '<button class="btn btn-primary" type="button" data-pact="admin">Admin panel</button>' : ''}`
+      ? `<button class="btn btn-ghost" type="button" data-pact="edit">Edit profile</button><button class="btn btn-ghost" type="button" data-pact="security">Security</button><button class="btn btn-ghost" type="button" data-pact="theme">${document.documentElement.dataset.theme === 'light' ? 'Dark mode' : 'Light mode'}</button><button class="btn btn-ghost" type="button" data-pact="logout">Log out</button>${state.me.role === 'admin' ? '<button class="btn btn-primary" type="button" data-pact="admin">Admin panel</button>' : ''}`
       : blocked
         ? `<button class="btn btn-ghost" type="button" data-pact="unblock" data-uid="${p.id}">Unblock</button>`
         : `<button class="btn btn-ghost" type="button" data-pact="message" data-uid="${p.id}">Message</button><button class="btn ${following ? 'btn-ghost' : 'btn-primary'}" type="button" data-pact="follow" data-uid="${p.id}">${following ? 'Following' : 'Follow'}</button><button class="btn btn-ghost" type="button" data-pact="block" data-uid="${p.id}">Block</button><button class="btn btn-ghost" type="button" data-pact="report-user" data-uid="${p.id}">Report</button>`;
@@ -1733,8 +1813,8 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
       </div>
       <div class="prof-stats">
         <div><b>${mine.length}</b><span>Posts</span></div>
-        <div><b>${state.followers[p.id] || 0}</b><span>Followers</span></div>
-        <div><b>${state.following[p.id] || 0}</b><span>Following</span></div>
+        <div data-people="followers" data-uid="${p.id}" role="button" tabindex="0"><b>${state.followers[p.id] || 0}</b><span>Followers</span></div>
+        <div data-people="following" data-uid="${p.id}" role="button" tabindex="0"><b>${state.following[p.id] || 0}</b><span>Following</span></div>
       </div>
       <div class="prof-actions">${actions}</div>
       <h3 class="section-sub">Posts</h3>
@@ -2575,6 +2655,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     const b = e.target.closest('[data-pact]');
     if (!b) return;
     if (b.dataset.pact === 'theme') return toggleTheme();
+    if (b.dataset.pact === 'security') return openSecurity();
     if (b.dataset.pact === 'logout') return db.auth.signOut();
     if (b.dataset.pact === 'admin') return setView('admin');
     if (b.dataset.pact === 'edit') return openEditProfile();
@@ -2598,6 +2679,12 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
   });
   $('#epSave').addEventListener('click', saveProfile);
   $('#epPostSave').addEventListener('click', saveEditPost);
+  $('#secChangePass').addEventListener('click', changePassword);
+  $('#secLogoutOthers').addEventListener('click', logoutOthers);
+  $('#meView').addEventListener('click', (e) => {
+    const s = e.target.closest('[data-people]');
+    if (s) openPeople(s.dataset.people, s.dataset.uid);
+  });
 
   // admin
   $('#adminView').addEventListener('click', async (e) => {
