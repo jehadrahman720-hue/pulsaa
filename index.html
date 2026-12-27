@@ -429,6 +429,11 @@ html[data-theme="light"] .toast{background:rgba(22,22,29,.92);color:#fff;border-
 html[data-theme="light"] .avatar{box-shadow:0 0 0 2px rgba(255,255,255,.9)}
 html[data-theme="light"] .story-empty{color:#6b6b7a}
 html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
+
+/* ================= step 3: post privacy, comments switch, edit ================= */
+.chk-row{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;color:var(--text);cursor:pointer}
+.chk-row input{width:22px;height:22px;accent-color:var(--pink)}
+.post-edited{font-size:12px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -641,6 +646,15 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
         <label for="cCaption">Caption</label>
         <textarea id="cCaption" maxlength="500" rows="3" placeholder="Say something about it…"></textarea>
       </div>
+      <div class="field" id="cPrivWrap">
+        <label for="cPriv">Who can see this?</label>
+        <select id="cPriv">
+          <option value="public">Everyone</option>
+          <option value="followers">Followers only</option>
+          <option value="only_me">Only me</option>
+        </select>
+      </div>
+      <label class="chk-row" id="cCommentsWrap"><input type="checkbox" id="cComments" checked> Allow comments</label>
       <button class="btn btn-ghost block small" id="cSuggest" type="button">Suggest captions and hashtags</button>
       <div id="cIdeas" class="chips"></div>
       <button class="btn btn-primary block" id="cPost" type="button">Post</button>
@@ -664,6 +678,28 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
       <div class="field"><label for="epBio">Bio</label><textarea id="epBio" maxlength="150" rows="3" placeholder="Tell people about you"></textarea></div>
       <p class="err" id="epErr" role="alert"></p>
       <button class="btn btn-primary block" id="epSave" type="button">Save profile</button>
+    </div>
+  </div>
+
+  <!-- ================= EDIT POST SHEET ================= -->
+  <div class="overlay hidden" id="editPost" role="dialog" aria-modal="true" aria-labelledby="editPostTitle">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2 id="editPostTitle">Edit post</h2>
+        <button class="icon-btn" type="button" data-close="editPost" aria-label="Close">×</button>
+      </div>
+      <div class="field"><label for="epCaption">Caption</label><textarea id="epCaption" maxlength="500" rows="4"></textarea></div>
+      <div class="field">
+        <label for="epPriv">Who can see this?</label>
+        <select id="epPriv">
+          <option value="public">Everyone</option>
+          <option value="followers">Followers only</option>
+          <option value="only_me">Only me</option>
+        </select>
+      </div>
+      <label class="chk-row"><input type="checkbox" id="epComments"> Allow comments</label>
+      <p class="err" id="epPostErr" role="alert"></p>
+      <button class="btn btn-primary block" id="epPostSave" type="button">Save changes</button>
     </div>
   </div>
 
@@ -845,7 +881,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
   };
 
   /* ---------- shared helpers (batch 1) ---------- */
-  const POST_FIELDS = 'id,user_id,kind,caption,media_path,like_count,comment_count,created_at,author:profiles!posts_user_id_fkey(username,display_name,avatar_url)';
+  const POST_FIELDS = 'id,user_id,kind,caption,media_path,like_count,comment_count,created_at,visibility,comments_enabled,edited_at,author:profiles!posts_user_id_fkey(username,display_name,avatar_url)';
   const richText = (s) => String(s ?? '').split(/(#[\p{L}\p{N}_]{2,40})/u)
     .map((part, i) => (i % 2 ? `<button class="htag" type="button" data-tag="${esc(part.slice(1))}">${esc(part)}</button>` : esc(part)))
     .join('');
@@ -1094,6 +1130,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
       <button class="act" type="button" data-action="share" aria-label="Share">${icon(ICON.share)}<span>Share</span></button>
       <button class="act${saved ? ' liked' : ''}" type="button" data-action="save" aria-pressed="${saved}" aria-label="Save post">${icon(ICON.bookmark, saved)}</button>
       <button class="act" type="button" data-action="report" aria-label="Report post">${icon(ICON.flag)}</button>
+      ${p.user_id === state.me.id ? `<button class="act" type="button" data-action="edit" aria-label="Edit post">✎</button>` : ''}
       ${canDelete ? `<button class="act danger" type="button" data-action="delete" aria-label="Delete post">${icon(ICON.trash)}</button>` : ''}`;
   }
 
@@ -1112,7 +1149,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
           ${avatar(author.display_name, p.user_id, '', author.avatar_url)}
           <div class="meta">
             <p class="name">${esc(author.display_name)}</p>
-            <p class="handle">@${esc(author.username)} · ${ago(p.created_at)}</p>
+            <p class="handle">@${esc(author.username)} · ${ago(p.created_at)}${p.visibility === 'followers' ? ' · followers' : p.visibility === 'only_me' ? ' · only me' : ''}${p.edited_at ? ' · <span class="post-edited">edited</span>' : ''}</p>
           </div>
           <span class="badge">${badge}</span>
         </header>
@@ -1280,6 +1317,8 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     state.activePostId = pid;
     state.replyTo = null;
     paintReplyBar();
+    const target = findPost(pid);
+    $('#commentForm').classList.toggle('hidden', !!(target && target.comments_enabled === false));
     $('#comments').classList.remove('hidden');
     $('#commentList').innerHTML = '<li class="empty-note">Loading…</li>';
     await renderComments();
@@ -1397,7 +1436,41 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     toast('Post deleted');
   }
 
+  function openEditPost(post) {
+    state.editPostId = post.id;
+    $('#epCaption').value = post.caption || '';
+    $('#epPriv').value = post.visibility || 'public';
+    $('#epComments').checked = post.comments_enabled !== false;
+    $('#epPostErr').textContent = '';
+    $('#editPost').classList.remove('hidden');
+  }
+
+  async function saveEditPost() {
+    if (state.me.banned) return toast('Your account is banned.');
+    const caption = $('#epCaption').value.trim().slice(0, 500);
+    if (!caption && !(findPost(state.editPostId) || {}).media_path) { $('#epPostErr').textContent = 'Write a caption first.'; return; }
+    setBusy('#epPostSave', true);
+    try {
+      const { error } = await db.from('posts').update({
+        caption,
+        visibility: $('#epPriv').value,
+        comments_enabled: $('#epComments').checked,
+        edited_at: new Date().toISOString()
+      }).eq('id', state.editPostId);
+      if (error) throw error;
+      $('#editPost').classList.add('hidden');
+      await loadPosts();
+      renderAll();
+      toast('Post updated');
+    } catch (err) {
+      $('#epPostErr').textContent = friendly(err);
+    } finally {
+      setBusy('#epPostSave', false, 'Save changes');
+    }
+  }
+
   function handlePostAction(action, post) {
+    if (action === 'edit') return openEditPost(post);
     if (action === 'like') return openReactions(post.id);
     if (action === 'comment') return openComments(post.id);
     if (action === 'share') return sharePost(post);
@@ -1634,6 +1707,23 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     const savedHtml = isMe
       ? `<h3 class="section-sub">Saved</h3>${saved.length ? saved.map(postCard).join('') : '<p class="empty-note">Tap the bookmark on a post to save it here.</p>'}`
       : '';
+    let blockedHtml = '';
+    if (isMe) {
+      const ids = [...state.blockedIds];
+      let people = [];
+      if (ids.length) {
+        const { data: bl } = await db.from('profiles').select('id,username,display_name,avatar_url').in('id', ids);
+        people = bl || [];
+      }
+      blockedHtml = `<h3 class="section-sub">Blocked users</h3>${people.length
+        ? people.map((u) => `
+            <div class="row">
+              ${avatar(u.display_name, u.id, 'sm', u.avatar_url)}
+              <div class="grow"><p class="name">${esc(u.display_name)}</p><p class="handle">@${esc(u.username)}</p></div>
+              <button class="btn btn-ghost small" type="button" data-pact="unblock" data-uid="${u.id}">Unblock</button>
+            </div>`).join('')
+        : '<p class="empty-note">No blocked users.</p>'}`;
+    }
     el.innerHTML = `
       <div class="prof-head">
         ${avatar(p.display_name, p.id, 'xl', p.avatar_url)}
@@ -1649,7 +1739,8 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
       <div class="prof-actions">${actions}</div>
       <h3 class="section-sub">Posts</h3>
       ${postsHtml}
-      ${savedHtml}`;
+      ${savedHtml}
+      ${blockedHtml}`;
   }
 
   async function toggleFollow(uid) {
@@ -1871,9 +1962,13 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     $$('[data-ckind]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ckind === kind)));
     $('#composerTitle').textContent = { video: 'New reel', photo: 'New photo', text: 'New post', story: 'New story' }[kind];
     $('#cCaptionWrap').classList.toggle('hidden', kind === 'story');
+    $('#cPrivWrap').classList.toggle('hidden', kind === 'story');
+    $('#cCommentsWrap').classList.toggle('hidden', kind === 'story');
     $('#cSuggest').classList.toggle('hidden', kind === 'story');
     $('#cIdeas').innerHTML = '';
     $('#cCaption').value = '';
+    $('#cPriv').value = 'public';
+    $('#cComments').checked = true;
     $('#cBody').innerHTML = bodyHTML(kind);
     renderChecks([]);
     $('#cPost').textContent = kind === 'story' ? 'Share story' : 'Post';
@@ -1999,16 +2094,17 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     if (!state.me || state.me.banned) return toast('Your account is banned from posting.');
     const kind = state.composerKind;
     const caption = $('#cCaption').value.trim().slice(0, 500);
+    const privacy = { visibility: $('#cPriv').value, comments_enabled: $('#cComments').checked };
     let uploaded = null;
     setBusy('#cPost', true);
     try {
       if (kind === 'text') {
         if (!caption) throw new Error('Write something first.');
-        await insertRow('posts', { kind: 'text', caption });
+        await insertRow('posts', { kind: 'text', caption, ...privacy });
       } else if (kind === 'video' || kind === 'photo') {
         if (!state.composerFile || !state.composerOk) throw new Error('Choose a valid file first.');
         uploaded = await uploadMedia(state.composerFile);
-        await insertRow('posts', { kind, caption, media_path: uploaded });
+        await insertRow('posts', { kind, caption, media_path: uploaded, ...privacy });
       } else if (state.storyMode === 'text') {
         const text = ($('#sText') ? $('#sText').value : '').trim();
         if (!text) throw new Error('Write your story text first.');
@@ -2484,6 +2580,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     $('#epPreview').innerHTML = `<span class="avatar xl"><img src="${URL.createObjectURL(f)}" alt=""></span>`;
   });
   $('#epSave').addEventListener('click', saveProfile);
+  $('#epPostSave').addEventListener('click', saveEditPost);
 
   // admin
   $('#adminView').addEventListener('click', async (e) => {
