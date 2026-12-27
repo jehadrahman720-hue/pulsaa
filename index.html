@@ -391,6 +391,44 @@ h2.section-title{letter-spacing:-.3px}
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation:none !important;transition:none !important;scroll-behavior:auto !important}
 }
+
+/* ================= light theme (step 2) ================= */
+html[data-theme="light"]{--bg:#f6f6f9;--card:#ffffff;--card-2:#fbfbfd;--line:#e3e3ea;--text:#16161d;--muted:#6b6b7a;--shadow-1:0 1px 0 rgba(255,255,255,.9) inset,0 8px 22px -14px rgba(20,20,40,.25);--shadow-2:0 1px 0 rgba(255,255,255,.9) inset,0 20px 44px -24px rgba(20,20,40,.3)}
+html[data-theme="light"],html[data-theme="light"] body{background:radial-gradient(1200px 600px at 50% -10%,#fbe7ef 0%,#f6f6f9 55%) fixed,#f6f6f9;color:var(--text)}
+html[data-theme="light"] .topbar{background:rgba(246,246,249,.85);border-bottom:1px solid #e3e3ea}
+html[data-theme="light"] .wordmark,html[data-theme="light"] .prof-stats>div b{background:linear-gradient(90deg,#16161d,#c026d3);-webkit-background-clip:text;background-clip:text;color:transparent}
+html[data-theme="light"] .caption,html[data-theme="light"] .ctext,html[data-theme="light"] .bio,html[data-theme="light"] .ai-item p{color:#2a2a35}
+html[data-theme="light"] .post,html[data-theme="light"] .prof-stats>div,html[data-theme="light"] .group,html[data-theme="light"] .req-row,html[data-theme="light"] .user-row,html[data-theme="light"] .row,html[data-theme="light"] .ai-card,html[data-theme="light"] .admin-card,html[data-theme="light"] .group-form{background:#fff;border-color:#e6e6ee;box-shadow:0 14px 30px -20px rgba(20,20,40,.25)}
+html[data-theme="light"] .prof-head{background:radial-gradient(120% 80% at 0% 0%,rgba(255,59,107,.22),transparent 55%),radial-gradient(120% 80% at 100% 0%,rgba(139,92,246,.24),transparent 60%),linear-gradient(180deg,#ffffff,#f3f0fb);border-color:#e6e6ee;box-shadow:0 30px 60px -36px rgba(40,20,80,.35)}
+html[data-theme="light"] .prof-head .handle{color:#5a5a6a}
+html[data-theme="light"] .prof-head .bio{color:#2a2a35}
+html[data-theme="light"] .prof-head .avatar.xl{border-color:#fff}
+html[data-theme="light"] .bottomnav{background:rgba(255,255,255,.92);border-color:#e3e3ea;box-shadow:0 18px 40px -18px rgba(20,20,40,.3)}
+html[data-theme="light"] .bottomnav button[aria-pressed="true"]{color:#16161d}
+html[data-theme="light"] .icon-pill,html[data-theme="light"] .btn-ghost,html[data-theme="light"] .tab,html[data-theme="light"] .pill,html[data-theme="light"] .chip,html[data-theme="light"] .pill-btn,html[data-theme="light"] .menu,html[data-theme="light"] .clike,html[data-theme="light"] .react-btn,html[data-theme="light"] .icon-btn,html[data-theme="light"] .note-btn,html[data-theme="light"] .pw-toggle{background:#fff;color:#16161d;border-color:#e3e3ea}
+html[data-theme="light"] .tab[aria-pressed="true"],html[data-theme="light"] .pill[aria-pressed="true"]{background:#16161d;color:#fff;border-color:#16161d}
+html[data-theme="light"] .seg{background:#ececf2;border-color:#e3e3ea}
+html[data-theme="light"] .seg button{color:#6b6b7a}
+html[data-theme="light"] .field input,html[data-theme="light"] .field select,html[data-theme="light"] .field textarea,html[data-theme="light"] .comment-form input,html[data-theme="light"] .search-input{background:#fff;border-color:#d8d8e2;color:#16161d}
+html[data-theme="light"] .field label{color:#4a4a58}
+html[data-theme="light"] .field input::placeholder,html[data-theme="light"] .field textarea::placeholder{color:#9a9aa8}
+html[data-theme="light"] .sheet{background:linear-gradient(180deg,#ffffff,#f7f7fb);border-top-color:#e3e3ea}
+html[data-theme="light"] .overlay{background:rgba(20,20,30,.35)}
+html[data-theme="light"] .bubble{background:#efeff5;color:#16161d}
+html[data-theme="light"] .note-btn.unread{background:#fde7ef}
+html[data-theme="light"] .ai-item{background:#f7f7fb;border-color:#e3e3ea}
+html[data-theme="light"] .menu-name{color:#6b6b7a}
+html[data-theme="light"] .menu-item:hover,html[data-theme="light"] .menu-item:focus-visible{background:#f2f2f7}
+html[data-theme="light"] .act:active{background:#f2f2f7}
+html[data-theme="light"] .act{color:#6b6b7a}
+html[data-theme="light"] .act.liked{color:var(--pink)}
+html[data-theme="light"] .badge{background:#f4f4f8;border-color:#e3e3ea;color:#b4236a}
+html[data-theme="light"] .empty,html[data-theme="light"] .empty-note,html[data-theme="light"] .gdesc,html[data-theme="light"] .handle,html[data-theme="light"] .note{color:#6b6b7a}
+html[data-theme="light"] .auth{background:radial-gradient(500px 300px at 50% 20%,rgba(255,59,107,.14),transparent 70%)}
+html[data-theme="light"] .toast{background:rgba(22,22,29,.92);color:#fff;border-color:transparent}
+html[data-theme="light"] .avatar{box-shadow:0 0 0 2px rgba(255,255,255,.9)}
+html[data-theme="light"] .story-empty{color:#6b6b7a}
+html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
 </style>
 </head>
 <body>
@@ -735,6 +773,17 @@ h2.section-title{letter-spacing:-.3px}
   };
 
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  /* ---------- theme (dark / light) ---------- */
+  const applyTheme = (t) => { document.documentElement.dataset.theme = t; };
+  try { applyTheme(localStorage.getItem('pulsaa-theme') === 'light' ? 'light' : 'dark'); } catch (e) { applyTheme('dark'); }
+  function toggleTheme() {
+    const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+    applyTheme(next);
+    try { localStorage.setItem('pulsaa-theme', next); } catch (e) { /* storage blocked: still works for this visit */ }
+    renderProfile();
+    toast(next === 'light' ? 'Light mode on' : 'Dark mode on');
+  }
 
   /* ---------- helpers ---------- */
   const $ = (sel, root = document) => root.querySelector(sel);
@@ -1575,7 +1624,7 @@ h2.section-title{letter-spacing:-.3px}
       state.viewPosts = saved;
     }
     const actions = isMe
-      ? `<button class="btn btn-ghost" type="button" data-pact="edit">Edit profile</button><button class="btn btn-ghost" type="button" data-pact="logout">Log out</button>${state.me.role === 'admin' ? '<button class="btn btn-primary" type="button" data-pact="admin">Admin panel</button>' : ''}`
+      ? `<button class="btn btn-ghost" type="button" data-pact="edit">Edit profile</button><button class="btn btn-ghost" type="button" data-pact="theme">${document.documentElement.dataset.theme === 'light' ? 'Dark mode' : 'Light mode'}</button><button class="btn btn-ghost" type="button" data-pact="logout">Log out</button>${state.me.role === 'admin' ? '<button class="btn btn-primary" type="button" data-pact="admin">Admin panel</button>' : ''}`
       : blocked
         ? `<button class="btn btn-ghost" type="button" data-pact="unblock" data-uid="${p.id}">Unblock</button>`
         : `<button class="btn btn-ghost" type="button" data-pact="message" data-uid="${p.id}">Message</button><button class="btn ${following ? 'btn-ghost' : 'btn-primary'}" type="button" data-pact="follow" data-uid="${p.id}">${following ? 'Following' : 'Follow'}</button><button class="btn btn-ghost" type="button" data-pact="block" data-uid="${p.id}">Block</button><button class="btn btn-ghost" type="button" data-pact="report-user" data-uid="${p.id}">Report</button>`;
@@ -2412,6 +2461,7 @@ h2.section-title{letter-spacing:-.3px}
   $('#meView').addEventListener('click', (e) => {
     const b = e.target.closest('[data-pact]');
     if (!b) return;
+    if (b.dataset.pact === 'theme') return toggleTheme();
     if (b.dataset.pact === 'logout') return db.auth.signOut();
     if (b.dataset.pact === 'admin') return setView('admin');
     if (b.dataset.pact === 'edit') return openEditProfile();
