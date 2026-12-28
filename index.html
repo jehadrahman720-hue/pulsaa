@@ -434,6 +434,13 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
 .chk-row{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;color:var(--text);cursor:pointer}
 .chk-row input{width:22px;height:22px;accent-color:var(--pink)}
 .post-edited{font-size:12px;color:var(--muted)}
+.carousel{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;width:100%;height:100%;scrollbar-width:none}
+.carousel::-webkit-scrollbar{display:none}
+.carousel img{flex:0 0 100%;width:100%;height:100%;scroll-snap-align:center;object-fit:contain;background:#000}
+.carousel-wrap{position:relative}
+.car-count{position:absolute;top:10px;right:10px;padding:3px 9px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;font-weight:700}
+.thumbs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.thumbs img{width:90px;height:90px;object-fit:cover;border-radius:12px;flex:none}
 </style>
 </head>
 <body>
@@ -720,6 +727,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
       <button class="btn btn-ghost block" id="secLogoutOthers" type="button">Log out other devices</button>
       <h3 class="section-sub">Privacy</h3>
       <label class="chk-row"><input type="checkbox" id="secPrivate"> Private account (only followers see my posts)</label>
+      <label class="chk-row"><input type="checkbox" id="secNotes"> Notifications on (likes, comments, follows)</label>
       <h3 class="section-sub">Danger zone</h3>
       <button class="btn btn-ghost block" id="secDelete" type="button" style="color:#fb7185">Delete my account</button>
     </div>
@@ -914,7 +922,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
   };
 
   /* ---------- shared helpers (batch 1) ---------- */
-  const POST_FIELDS = 'id,user_id,kind,caption,media_path,like_count,comment_count,created_at,visibility,comments_enabled,edited_at,author:profiles!posts_user_id_fkey(username,display_name,avatar_url)';
+  const POST_FIELDS = 'id,user_id,kind,caption,media_path,like_count,comment_count,created_at,visibility,comments_enabled,edited_at,extra_media,author:profiles!posts_user_id_fkey(username,display_name,avatar_url)';
   const richText = (s) => String(s ?? '').split(/(#[\p{L}\p{N}_]{2,40})/u)
     .map((part, i) => (i % 2 ? `<button class="htag" type="button" data-tag="${esc(part.slice(1))}">${esc(part)}</button>` : esc(part)))
     .join('');
@@ -1033,7 +1041,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     const user = state.session && state.session.user;
     if (!user || state.loadingFor === user.id) return;
     state.loadingFor = user.id;
-    const { data, error } = await db.from('profiles').select('id,username,display_name,role,banned,bio,avatar_url,is_private').eq('id', user.id).maybeSingle();
+    const { data, error } = await db.from('profiles').select('id,username,display_name,role,banned,bio,avatar_url,is_private,notifications_on').eq('id', user.id).maybeSingle();
     state.loadingFor = null;
     if (error || !data) {
       await db.auth.signOut();
@@ -1174,7 +1182,12 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     const saved = state.savedIds.has(p.id);
     let media = '';
     if (p.kind === 'video') media = `<div class="media"><video src="${esc(publicUrl(p.media_path))}" playsinline loop preload="metadata" controls></video></div>`;
-    if (p.kind === 'photo') media = `<div class="media photo"><img src="${esc(publicUrl(p.media_path))}" alt="Post photo" loading="lazy" onerror="this.parentNode.classList.add('broken')"></div>`;
+    if (p.kind === 'photo') {
+      const all = [p.media_path, ...(p.extra_media || [])].filter(Boolean);
+      media = all.length > 1
+        ? `<div class="media photo carousel-wrap"><div class="carousel">${all.map((path, i) => `<img src="${esc(publicUrl(path))}" alt="Post photo ${i + 1}" loading="lazy">`).join('')}</div><span class="car-count">1/${all.length}</span></div>`
+        : `<div class="media photo"><img src="${esc(publicUrl(p.media_path))}" alt="Post photo" loading="lazy" onerror="this.parentNode.classList.add('broken')"></div>`;
+    }
     const badge = p.kind === 'video' ? 'Reel' : p.kind === 'photo' ? 'Photo' : 'Post';
     return `
       <article class="post" data-pid="${p.id}">
@@ -1709,6 +1722,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     $('#secEmail').textContent = shown;
     $('#secErr').textContent = '';
     $('#secPrivate').checked = !!state.me.is_private;
+    $('#secNotes').checked = state.me.notifications_on !== false;
     $('#securitySheet').classList.remove('hidden');
   }
 
@@ -1743,6 +1757,15 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     if (error) { $('#secPrivate').checked = !on; return toast(friendly(error)); }
     state.me.is_private = on;
     toast(on ? 'Account is private now' : 'Account is public now');
+  }
+
+  async function toggleNotes() {
+    const on = $('#secNotes').checked;
+    const { error } = await db.from('profiles').update({ notifications_on: on }).eq('id', state.me.id);
+    if (error) { $('#secNotes').checked = !on; return toast(friendly(error)); }
+    state.me.notifications_on = on;
+    paintBell();
+    toast(on ? 'Notifications on' : 'Notifications off');
   }
 
   async function deleteAccount() {
@@ -1866,7 +1889,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
 
   async function refreshMe() {
     const { data, error } = await db.from('profiles')
-      .select('id,username,display_name,role,banned,bio,avatar_url,is_private')
+      .select('id,username,display_name,role,banned,bio,avatar_url,is_private,notifications_on')
       .eq('id', state.me.id).maybeSingle();
     if (error) throw error;
     if (data) state.me = data;
@@ -2020,6 +2043,16 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     setComposerKind(kind || 'video');
   }
 
+  const storyVisibility = () => { const el = $('#sVis'); return el && el.value === 'only_me' ? 'only_me' : 'followers'; };
+  const storyVisSelect = () => `
+      <div class="field">
+        <label for="sVis">Who can see this story?</label>
+        <select id="sVis">
+          <option value="followers">Followers</option>
+          <option value="only_me">Only me</option>
+        </select>
+      </div>`;
+
   function bodyHTML(kind) {
     if (kind === 'video') return `
       <label class="drop">
@@ -2031,11 +2064,12 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     if (kind === 'photo' || (kind === 'story' && state.storyMode === 'photo')) return `
       ${kind === 'story' ? storyModeSeg() : ''}
       <label class="drop">
-        <input id="cFile" type="file" accept="image/*">
-        <span>Tap to choose a photo</span>
-        <small>Up to 50 MB</small>
+        <input id="cFile" type="file" accept="image/*"${kind === 'photo' ? ' multiple' : ''}>
+        <span>${kind === 'photo' ? 'Tap to choose photos (you can pick several)' : 'Tap to choose a photo'}</span>
+        <small>Up to 50 MB each${kind === 'photo' ? '. Up to 10 photos.' : ''}</small>
       </label>
-      <div id="cPreview" class="preview"></div>`;
+      <div id="cPreview" class="preview"></div>
+      ${kind === 'story' ? storyVisSelect() : ''}`;
     if (kind === 'text') return '<p class="note">Write something for your followers. Up to 500 characters.</p>';
     return `
       ${storyModeSeg()}
@@ -2043,6 +2077,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
         <label for="sText">Story text</label>
         <textarea id="sText" maxlength="200" rows="3" placeholder="What is happening now?"></textarea>
       </div>
+      ${storyVisSelect()}
       <div class="swatches" role="group" aria-label="Background colour">
         ${TEXT_BGS.map((c, i) => `<button type="button" data-bg="${i}" aria-label="Background ${i + 1}" aria-pressed="${state.storyBg === i}" style="background:linear-gradient(135deg, ${c[0]}, ${c[1]})"></button>`).join('')}
       </div>`;
@@ -2137,8 +2172,26 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     return { ok, items };
   }
 
+  async function onComposerFiles(files) {
+    if (state.composerKind !== 'photo' || files.length <= 1) return onComposerFile(files[0]);
+    state.composerFile = null;
+    state.composerOk = false;
+    state.composerFiles = [];
+    $('#cPreview').innerHTML = '';
+    renderChecks([]);
+    const list = files.slice(0, 10);
+    const bad = list.some((f) => (!f.type.startsWith('image/') && !/\.(jpe?g|png|webp)$/i.test(f.name || '')) || f.size / 1048576 > MAX_FILE_MB);
+    if (bad) return renderChecks([['bad', 'Each file must be an image under 50 MB.']]);
+    $('#cPreview').innerHTML = `<div class="thumbs">${list.map((f) => `<img src="${URL.createObjectURL(f)}" alt="Selected photo">`).join('')}</div>`;
+    state.composerFiles = list;
+    state.composerFile = list[0];
+    state.composerOk = true;
+    renderChecks([['ok', `${list.length} photos ready. They will show as one post you can swipe.`]]);
+  }
+
   async function onComposerFile(file) {
     state.composerFile = null;
+    state.composerFiles = [];
     state.composerOk = false;
     $('#cPreview').innerHTML = '';
     renderChecks([]);
@@ -2212,7 +2265,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     const kind = state.composerKind;
     const caption = $('#cCaption').value.trim().slice(0, 500);
     const privacy = { visibility: $('#cPriv').value, comments_enabled: $('#cComments').checked };
-    let uploaded = null;
+    const uploaded = [];
     const showUploadPct = (pct) => { $('#cPost').textContent = `Uploading ${pct}%`; };
     setBusy('#cPost', true);
     try {
@@ -2221,22 +2274,26 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
         await insertRow('posts', { kind: 'text', caption, ...privacy });
       } else if (kind === 'video' || kind === 'photo') {
         if (!state.composerFile || !state.composerOk) throw new Error('Choose a valid file first.');
-        uploaded = await uploadMedia(state.composerFile, showUploadPct);
-        await insertRow('posts', { kind, caption, media_path: uploaded, ...privacy });
+        const files = kind === 'photo' && state.composerFiles && state.composerFiles.length > 1
+          ? state.composerFiles
+          : [state.composerFile];
+        for (const f of files) uploaded.push(await uploadMedia(f, showUploadPct));
+        const extra = { extra_media: uploaded.slice(1) };
+        await insertRow('posts', { kind, caption, media_path: uploaded[0], ...(kind === 'photo' ? extra : {}), ...privacy });
       } else if (state.storyMode === 'text') {
         const text = ($('#sText') ? $('#sText').value : '').trim();
         if (!text) throw new Error('Write your story text first.');
-        await insertRow('stories', { kind: 'text', text_body: text.slice(0, 200), bg: String(state.storyBg) });
+        await insertRow('stories', { kind: 'text', text_body: text.slice(0, 200), bg: String(state.storyBg), visibility: storyVisibility() });
       } else {
         if (!state.composerFile) throw new Error('Choose a photo first.');
-        uploaded = await uploadMedia(state.composerFile, showUploadPct);
-        await insertRow('stories', { kind: 'photo', media_path: uploaded });
+        uploaded.push(await uploadMedia(state.composerFile, showUploadPct));
+        await insertRow('stories', { kind: 'photo', media_path: uploaded[0], visibility: storyVisibility() });
       }
       $('#composer').classList.add('hidden');
       toast(kind === 'story' ? 'Story shared. It stays for 24 hours.' : 'Posted!');
       await loadAll();
     } catch (err) {
-      if (uploaded) await db.storage.from(BUCKET).remove([uploaded]);
+      if (uploaded.length) await db.storage.from(BUCKET).remove(uploaded);
       toast(friendly(err));
     } finally {
       setBusy('#cPost', false, kind === 'story' ? 'Share story' : 'Post');
@@ -2703,6 +2760,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
   $('#secChangePass').addEventListener('click', changePassword);
   $('#secLogoutOthers').addEventListener('click', logoutOthers);
   $('#secPrivate').addEventListener('change', togglePrivate);
+  $('#secNotes').addEventListener('change', toggleNotes);
   $('#secDelete').addEventListener('click', deleteAccount);
   $('#meView').addEventListener('click', (e) => {
     const s = e.target.closest('[data-people]');
@@ -2785,8 +2843,17 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     }
   });
   $('#cBody').addEventListener('change', (e) => {
-    if (e.target.id === 'cFile') onComposerFile(e.target.files[0]);
+    if (e.target.id === 'cFile') onComposerFiles(Array.from(e.target.files || []));
   });
+  // carousel counter: "2/4" updates while swiping
+  document.addEventListener('scroll', (e) => {
+    const c = e.target;
+    if (!c || !c.classList || !c.classList.contains('carousel')) return;
+    const n = c.children.length;
+    const i = Math.min(n, Math.round(c.scrollLeft / Math.max(1, c.clientWidth)) + 1);
+    const label = c.parentNode && c.parentNode.querySelector('.car-count');
+    if (label) label.textContent = `${i}/${n}`;
+  }, true);
   $('#cSuggest').addEventListener('click', () => {
     const kindKey = state.composerKind === 'video' ? 'reel' : state.composerKind === 'photo' ? 'photo' : 'text';
     state.composerIdeas = captionIdeas($('#cCaption').value, kindKey);
