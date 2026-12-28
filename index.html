@@ -441,6 +441,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
 .car-count{position:absolute;top:10px;right:10px;padding:3px 9px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;font-weight:700}
 .thumbs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
 .thumbs img{width:90px;height:90px;object-fit:cover;border-radius:12px;flex:none}
+.vbadge{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-left:4px;border-radius:50%;background:#3b82f6;color:#fff;font-size:10px;font-weight:800;vertical-align:middle}
 /* step 5: mentions, story replies, list above story viewer */
 .mention{color:#f9a8d4;font-weight:700}
 .sreply{display:flex;gap:8px;align-items:center;flex:1;min-width:0}
@@ -624,6 +625,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
 
     <section id="adminView" class="hidden">
       <h2 class="section-title">Admin</h2>
+      <div id="adminStats"></div>
       <h3 class="section-sub">Open reports</h3>
       <div id="reportList"></div>
       <h3 class="section-sub">User reports</h3>
@@ -929,7 +931,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
   };
 
   /* ---------- shared helpers (batch 1) ---------- */
-  const POST_FIELDS = 'id,user_id,kind,caption,media_path,like_count,comment_count,created_at,visibility,comments_enabled,edited_at,extra_media,author:profiles!posts_user_id_fkey(username,display_name,avatar_url)';
+  const POST_FIELDS = 'id,user_id,kind,caption,media_path,like_count,comment_count,created_at,visibility,comments_enabled,edited_at,extra_media,author:profiles!posts_user_id_fkey(username,display_name,avatar_url,verified)';
   const richText = (s) => String(s ?? '').split(/(#[\p{L}\p{N}_]{2,40}|@[A-Za-z0-9_][A-Za-z0-9_.]{1,22}[A-Za-z0-9_])/u)
     .map((part, i) => {
       if (!(i % 2)) return esc(part);
@@ -1223,7 +1225,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
         <header class="post-head" data-open-profile="${p.user_id}">
           ${avatar(author.display_name, p.user_id, '', author.avatar_url)}
           <div class="meta">
-            <p class="name">${esc(author.display_name)}</p>
+            <p class="name">${esc(author.display_name)}${vbadge(author)}</p>
             <p class="handle">@${esc(author.username)} · ${ago(p.created_at)}${p.visibility === 'followers' ? ' · followers' : p.visibility === 'only_me' ? ' · only me' : ''}${p.edited_at ? ' · <span class="post-edited">edited</span>' : ''}</p>
           </div>
           <span class="badge">${badge}</span>
@@ -1557,10 +1559,12 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
   /* ---------- batch 1: visibility, saves, blocks, notifications, explore, story reactions ---------- */
   const visible = (p) => !state.blockedIds.has(p.user_id);
   const findPost = (id) => [state.posts, state.extraPosts || [], state.viewPosts || []].flat().find((p) => p.id === id);
+  // verified badge next to a name (only when profile.verified is true)
+  const vbadge = (u) => (u && u.verified ? ' <span class="vbadge" title="Verified">✔</span>' : '');
   const userRow = (u) => `
     <button class="user-row" type="button" data-open-profile="${u.id}">
       ${avatar(u.display_name, u.id, 'sm', u.avatar_url)}
-      <div class="grow"><p class="name">${esc(u.display_name)}</p><p class="handle">@${esc(u.username)}</p></div>
+      <div class="grow"><p class="name">${esc(u.display_name)}${vbadge(u)}</p><p class="handle">@${esc(u.username)}</p></div>
     </button>`;
   const NOTE_TEXT = { like: 'liked your post', comment: 'commented on your post', follow: 'started following you', story_like: 'liked your story', comment_like: 'liked your comment', mention: 'mentioned you', story_reply: 'replied to your story' };
 
@@ -1697,8 +1701,20 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     const trending = (data || []).filter(visible);
     const latest = state.posts.filter(visible).slice(0, 12);
     state.extraPosts = trending;
+    // trending hashtags: count #tags in the 200 newest captions
+    const { data: recent } = await db.from('posts').select('caption').order('created_at', { ascending: false }).limit(200);
+    const counts = {};
+    (recent || []).forEach((r) => {
+      ((r.caption || '').match(/#[\p{L}\p{N}_]{2,40}/gu) || []).forEach((t) => {
+        const k = t.slice(1).toLowerCase();
+        counts[k] = (counts[k] || 0) + 1;
+      });
+    });
+    const tags = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 10);
     out.innerHTML = `
       <p class="empty-note">Type a name, a word or a #hashtag above.</p>
+      <h3 class="section-sub">Trending hashtags</h3>
+      <div class="chips" style="padding:0 16px 8px">${tags.map(([t, n]) => `<button class="chip" type="button" data-tag="${esc(t)}">#${esc(t)} · ${n}</button>`).join('') || '<p class="empty-note">No hashtags yet.</p>'}</div>
       <h3 class="section-sub">Trending</h3>
       ${trending.map(postCard).join('') || '<p class="empty-note">Nothing trending yet.</p>'}
       <h3 class="section-sub">Latest</h3>
@@ -1851,7 +1867,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     if (error) { $('#peopleList').innerHTML = `<p class="empty-note">${esc(friendly(error))}</p>`; return; }
     const ids = (data || []).map((r) => (kind === 'followers' ? r.follower_id : r.following_id));
     if (!ids.length) { $('#peopleList').innerHTML = '<p class="empty-note">No one yet.</p>'; return; }
-    const { data: people } = await db.from('profiles').select('id,username,display_name,avatar_url').in('id', ids);
+    const { data: people } = await db.from('profiles').select('id,username,display_name,avatar_url,verified').in('id', ids);
     const list = (people || []).filter((u) => !state.blockedIds.has(u.id));
     $('#peopleList').innerHTML = list.length ? list.map(userRow).join('') : '<p class="empty-note">No one yet.</p>';
   }
@@ -1868,7 +1884,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     const el = $('#meView');
     const uid = state.profileId || state.me.id;
     const { data: p, error } = await db.from('profiles')
-      .select('id,username,display_name,bio,avatar_url,role,banned,is_private')
+      .select('id,username,display_name,bio,avatar_url,role,banned,is_private,verified')
       .eq('id', uid).maybeSingle();
     if (error || !p) { el.innerHTML = `<p class="empty">${esc(error ? friendly(error) : 'Profile not found.')}</p>`; return; }
     const isMe = p.id === state.me.id;
@@ -1916,7 +1932,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     el.innerHTML = `
       <div class="prof-head">
         ${avatar(p.display_name, p.id, 'xl', p.avatar_url)}
-        <p class="name" style="font-size:18px">${esc(p.display_name)}${p.role === 'admin' ? '<span class="tag-admin">admin</span>' : ''}</p>
+        <p class="name" style="font-size:18px">${esc(p.display_name)}${vbadge(p)}${p.role === 'admin' ? '<span class="tag-admin">admin</span>' : ''}</p>
         <p class="handle">@${esc(p.username)}${p.is_private ? ' · 🔒 private' : ''}${p.banned ? ' · banned' : ''}</p>
         ${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : ''}
       </div>
@@ -2022,7 +2038,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     const [people, posts] = await Promise.all([
       isTag
         ? Promise.resolve({ data: [] })
-        : db.from('profiles').select('id,username,display_name,avatar_url').or(`username.ilike.%${q}%,display_name.ilike.%${q}%`).limit(20),
+        : db.from('profiles').select('id,username,display_name,avatar_url,verified').or(`username.ilike.%${q}%,display_name.ilike.%${q}%`).limit(20),
       db.from('posts').select(POST_FIELDS).ilike('caption', `%${q}%`).order('created_at', { ascending: false }).limit(20)
     ]);
     if (people.error || posts.error) { out.innerHTML = `<p class="empty-note">${esc(friendly(people.error || posts.error))}</p>`; return; }
@@ -2036,9 +2052,22 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
   /* ---------- admin ---------- */
   async function renderAdmin() {
     if (!state.me || state.me.role !== 'admin') return;
+    // overview numbers (admin-only function on the database side)
+    const st = await db.rpc('admin_stats');
+    if (!st.error && st.data) {
+      const s = st.data;
+      $('#adminStats').innerHTML = `
+        <div class="prof-stats">
+          <div><b>${s.users}</b><span>Users</span></div>
+          <div><b>${s.posts}</b><span>Posts</span></div>
+          <div><b>${s.stories}</b><span>Stories 24h</span></div>
+          <div><b>${s.open_reports + s.open_user_reports}</b><span>Open reports</span></div>
+          <div><b>${s.banned}</b><span>Banned</span></div>
+        </div>`;
+    }
     const [rep, users, ur] = await Promise.all([
       db.from('reports').select('id,reason,status,created_at,post_id').eq('status', 'open').order('created_at', { ascending: false }).limit(50),
-      db.from('profiles').select('id,username,display_name,role,banned,created_at').order('created_at', { ascending: false }).limit(200),
+      db.from('profiles').select('id,username,display_name,role,banned,created_at,verified').order('created_at', { ascending: false }).limit(200),
       db.from('user_reports').select('id,reason,status,created_at,reported:profiles!user_reports_reported_id_fkey(id,username,display_name,banned),reporter:profiles!user_reports_reporter_id_fkey(username)').eq('status', 'open').order('created_at', { ascending: false }).limit(50)
     ]);
     if (rep.error || users.error) return toast(friendly(rep.error || users.error));
@@ -2088,9 +2117,10 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
       return `
         <div class="row">
           <div class="grow">
-            <p class="name">${esc(u.display_name)}${isAdmin ? '<span class="tag-admin">admin</span>' : ''}</p>
+            <p class="name">${esc(u.display_name)}${vbadge(u)}${isAdmin ? '<span class="tag-admin">admin</span>' : ''}</p>
             <p class="handle">@${esc(u.username)}${u.banned ? ' · banned' : ''}</p>
           </div>
+          ${isAdmin ? '' : `<button class="btn btn-ghost small" type="button" data-adm="${u.verified ? 'unverify' : 'verify'}" data-user="${u.id}">${u.verified ? 'Unverify' : 'Verify'}</button>`}
           ${isAdmin ? '' : `<button class="btn small ${u.banned ? 'btn-ghost' : 'btn-primary'}" type="button" data-adm="${u.banned ? 'unban' : 'ban'}" data-user="${u.id}">${u.banned ? 'Unban' : 'Ban'}</button>`}
         </div>`;
     }).join('') || '<p class="empty-note">No users yet.</p>';
@@ -2858,6 +2888,10 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
       if (error) return toast(friendly(error));
       await updateUserReport(b.dataset.rid, 'actioned');
       toast('User banned');
+    } else if (act === 'verify' || act === 'unverify') {
+      const { error } = await db.rpc('admin_set_verified', { target: b.dataset.user, v: act === 'verify' });
+      if (error) return toast(friendly(error));
+      toast(act === 'verify' ? 'Verified badge added' : 'Verified badge removed');
     } else if (act === 'ban' || act === 'unban') {
       const { error } = await db.rpc('admin_set_ban', { target: b.dataset.user, ban: act === 'ban' });
       if (error) return toast(friendly(error));
