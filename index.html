@@ -718,6 +718,10 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
       <button class="btn btn-primary block" id="secChangePass" type="button">Change password</button>
       <h3 class="section-sub">Other devices</h3>
       <button class="btn btn-ghost block" id="secLogoutOthers" type="button">Log out other devices</button>
+      <h3 class="section-sub">Privacy</h3>
+      <label class="chk-row"><input type="checkbox" id="secPrivate"> Private account (only followers see my posts)</label>
+      <h3 class="section-sub">Danger zone</h3>
+      <button class="btn btn-ghost block" id="secDelete" type="button" style="color:#fb7185">Delete my account</button>
     </div>
   </div>
 
@@ -1029,7 +1033,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     const user = state.session && state.session.user;
     if (!user || state.loadingFor === user.id) return;
     state.loadingFor = user.id;
-    const { data, error } = await db.from('profiles').select('id,username,display_name,role,banned,bio,avatar_url').eq('id', user.id).maybeSingle();
+    const { data, error } = await db.from('profiles').select('id,username,display_name,role,banned,bio,avatar_url,is_private').eq('id', user.id).maybeSingle();
     state.loadingFor = null;
     if (error || !data) {
       await db.auth.signOut();
@@ -1704,6 +1708,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     const shown = email ? parts[0].slice(0, 2) + '***@' + (parts[1] || '') : 'Not available';
     $('#secEmail').textContent = shown;
     $('#secErr').textContent = '';
+    $('#secPrivate').checked = !!state.me.is_private;
     $('#securitySheet').classList.remove('hidden');
   }
 
@@ -1730,6 +1735,22 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     const { error } = await db.auth.signOut({ scope: 'others' });
     if (error) return toast(friendly(error));
     toast('Other devices logged out');
+  }
+
+  async function togglePrivate() {
+    const on = $('#secPrivate').checked;
+    const { error } = await db.from('profiles').update({ is_private: on }).eq('id', state.me.id);
+    if (error) { $('#secPrivate').checked = !on; return toast(friendly(error)); }
+    state.me.is_private = on;
+    toast(on ? 'Account is private now' : 'Account is public now');
+  }
+
+  async function deleteAccount() {
+    const typed = window.prompt('This permanently deletes your account. Type DELETE to confirm.');
+    if (typed !== 'DELETE') return toast('Account not deleted.');
+    const { error } = await db.rpc('delete_my_account');
+    if (error) return toast(friendly(error));
+    await db.auth.signOut();
   }
 
   async function openPeople(kind, uid) {
@@ -1759,7 +1780,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     const el = $('#meView');
     const uid = state.profileId || state.me.id;
     const { data: p, error } = await db.from('profiles')
-      .select('id,username,display_name,bio,avatar_url,role,banned')
+      .select('id,username,display_name,bio,avatar_url,role,banned,is_private')
       .eq('id', uid).maybeSingle();
     if (error || !p) { el.innerHTML = `<p class="empty">${esc(error ? friendly(error) : 'Profile not found.')}</p>`; return; }
     const isMe = p.id === state.me.id;
@@ -1808,7 +1829,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
       <div class="prof-head">
         ${avatar(p.display_name, p.id, 'xl', p.avatar_url)}
         <p class="name" style="font-size:18px">${esc(p.display_name)}${p.role === 'admin' ? '<span class="tag-admin">admin</span>' : ''}</p>
-        <p class="handle">@${esc(p.username)}${p.banned ? ' · banned' : ''}</p>
+        <p class="handle">@${esc(p.username)}${p.is_private ? ' · 🔒 private' : ''}${p.banned ? ' · banned' : ''}</p>
         ${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : ''}
       </div>
       <div class="prof-stats">
@@ -1845,7 +1866,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
 
   async function refreshMe() {
     const { data, error } = await db.from('profiles')
-      .select('id,username,display_name,role,banned,bio,avatar_url')
+      .select('id,username,display_name,role,banned,bio,avatar_url,is_private')
       .eq('id', state.me.id).maybeSingle();
     if (error) throw error;
     if (data) state.me = data;
@@ -2681,6 +2702,8 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
   $('#epPostSave').addEventListener('click', saveEditPost);
   $('#secChangePass').addEventListener('click', changePassword);
   $('#secLogoutOthers').addEventListener('click', logoutOthers);
+  $('#secPrivate').addEventListener('change', togglePrivate);
+  $('#secDelete').addEventListener('click', deleteAccount);
   $('#meView').addEventListener('click', (e) => {
     const s = e.target.closest('[data-people]');
     if (s) openPeople(s.dataset.people, s.dataset.uid);
