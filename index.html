@@ -441,6 +441,12 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
 .car-count{position:absolute;top:10px;right:10px;padding:3px 9px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;font-weight:700}
 .thumbs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
 .thumbs img{width:90px;height:90px;object-fit:cover;border-radius:12px;flex:none}
+.hl-row{display:flex;gap:14px;overflow-x:auto;padding:4px 16px 14px;scrollbar-width:none}
+.hl-row::-webkit-scrollbar{display:none}
+.hl-bubble{flex:none;width:76px;display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;color:var(--text);font-size:12px;min-height:44px}
+.hl-ring{display:flex;align-items:center;justify-content:center;width:64px;height:64px;border-radius:50%;background:var(--grad);color:#fff;font-size:22px;box-shadow:0 8px 22px -10px rgba(255,59,107,.6)}
+.hl-media{width:100%;border-radius:18px;margin-bottom:12px;display:block;background:#000}
+.hl-text{width:100%;min-height:260px;border-radius:18px;display:flex;align-items:center;justify-content:center;padding:24px;margin-bottom:12px}
 .vbadge{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-left:4px;border-radius:50%;background:#3b82f6;color:#fff;font-size:10px;font-weight:800;vertical-align:middle}
 /* step 5: mentions, story replies, list above story viewer */
 .mention{color:#f9a8d4;font-weight:700}
@@ -753,6 +759,17 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     </div>
   </div>
 
+  <!-- ================= HIGHLIGHT SHEET ================= -->
+  <div class="overlay hidden" id="hlSheet" role="dialog" aria-modal="true" aria-labelledby="hlTitle">
+    <div class="sheet tall">
+      <div class="sheet-head">
+        <h2 id="hlTitle">Highlight</h2>
+        <button class="icon-btn" type="button" data-close="hlSheet" aria-label="Close">×</button>
+      </div>
+      <div id="hlList"></div>
+    </div>
+  </div>
+
   <!-- ================= REACTION PICKER ================= -->
 <div class="overlay hidden" id="reactSheet" role="dialog" aria-modal="true" aria-label="Choose reaction">
   <div class="sheet">
@@ -948,7 +965,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     activePostId: null, composerKind: 'video', storyMode: 'text', storyBg: 0,
     composerFile: null, composerOk: false, composerIdeas: [], authMode: 'login',
     reelObserver: null, profileId: null, follows: new Set(), followers: {}, following: {}, pendingAvatar: null, extraPosts: [],
-    blockedIds: new Set(), savedIds: new Set(), unread: 0, replyTo: null, viewPosts: [], convs: [], chatId: null
+    blockedIds: new Set(), savedIds: new Set(), unread: 0, replyTo: null, viewPosts: [], convs: [], chatId: null, postLimit: 60
   };
   const viewer = { g: 0, i: 0, el: 0, timer: null, sid: null };
   const STORY_MS = 5000;
@@ -1114,7 +1131,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
 
   async function loadPosts() {
     const [postsRes, likesRes, savesRes] = await Promise.all([
-      db.from('posts').select(POST_FIELDS).order('created_at', { ascending: false }).limit(60),
+      db.from('posts').select(POST_FIELDS).order('created_at', { ascending: false }).limit(state.postLimit),
       db.from('likes').select('post_id,kind').eq('user_id', state.me.id),
       db.from('saves').select('post_id').eq('user_id', state.me.id)
     ]);
@@ -1192,7 +1209,10 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
   function renderFeed() {
     const f = state.feedFilter;
     const list = state.posts.filter((p) => visible(p) && (f === 'all' || (f === 'reel' && p.kind === 'video') || (f === 'photo' && p.kind === 'photo') || (f === 'text' && p.kind === 'text')));
-    $('#feed').innerHTML = list.length ? list.map(postCard).join('') : '<p class="empty">No posts here yet.</p>';
+    const more = state.posts.length >= state.postLimit
+      ? '<div style="padding:4px 16px 16px"><button class="btn btn-ghost block" type="button" data-more>Load more posts</button></div>'
+      : '';
+    $('#feed').innerHTML = (list.length ? list.map(postCard).join('') : '<p class="empty">No posts here yet.</p>') + more;
   }
 
   function actionButtons(p, liked, canDelete, saved) {
@@ -1677,7 +1697,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
         if (viewer.sid !== s.id) return;
         const replies = await db.from('story_replies').select('id', { count: 'exact', head: true }).eq('story_id', s.id);
         if (viewer.sid !== s.id) return;
-        foot.innerHTML = `<span class="vstat">👁 ${views.count || 0} · ❤️ ${reactCount}</span><button class="vmini" type="button" data-sreplies="${s.id}">💬 ${replies.count || 0} replies</button>`;
+        foot.innerHTML = `<span class="vstat">👁 ${views.count || 0} · ❤️ ${reactCount}</span><button class="vmini" type="button" data-sreplies="${s.id}">💬 ${replies.count || 0}</button><button class="vmini" type="button" data-hl-add="${s.id}">⭐ Highlight</button>`;
         return;
       }
       const mineRes = await db.from('story_reactions').select('user_id').eq('story_id', s.id).eq('user_id', state.me.id).maybeSingle();
@@ -1857,6 +1877,57 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
       : '<p class="empty-note">No replies yet.</p>';
   }
 
+  /* ---------- step 7: highlights ---------- */
+  // copies the current story into a highlight, so it stays after 24 hours
+  async function addToHighlight(story) {
+    if (!story) return;
+    const title = (window.prompt('Highlight name (up to 30 characters):', 'Highlights') || '').trim().slice(0, 30);
+    if (!title) return;
+    let hl;
+    const { data: existing, error: findErr } = await db.from('highlights').select('id').eq('user_id', state.me.id).eq('title', title).maybeSingle();
+    if (findErr) return toast(friendly(findErr));
+    if (existing) {
+      hl = existing;
+    } else {
+      const { data: created, error: createErr } = await db.from('highlights').insert({ user_id: state.me.id, title }).select('id').single();
+      if (createErr) return toast(friendly(createErr));
+      hl = created;
+    }
+    let mediaPath = null;
+    if (story.kind === 'photo' && story.media_path) {
+      // copy the file so that deleting the story does not break the highlight
+      const ext = story.media_path.split('.').pop();
+      mediaPath = `${state.me.id}/${uid()}.${ext}`;
+      const { error: copyErr } = await db.storage.from(BUCKET).copy(story.media_path, mediaPath);
+      if (copyErr) return toast(friendly(copyErr));
+    }
+    const { error } = await db.from('highlight_items').insert({
+      highlight_id: hl.id,
+      kind: story.kind,
+      text_body: story.text_body || null,
+      bg: story.bg != null ? String(story.bg) : null,
+      media_path: mediaPath
+    });
+    if (error) return toast(friendly(error));
+    toast('Added to highlight');
+  }
+
+  async function openHighlight(hid, title, ownerId) {
+    $('#hlTitle').textContent = title;
+    $('#hlList').innerHTML = '<p class="empty-note">Loading…</p>';
+    $('#hlSheet').classList.remove('hidden');
+    const { data, error } = await db.from('highlight_items').select('id,kind,text_body,bg,media_path').eq('highlight_id', hid).order('created_at', { ascending: true }).limit(100);
+    if (error) { $('#hlList').innerHTML = `<p class="empty-note">${esc(friendly(error))}</p>`; return; }
+    const mine = ownerId === state.me.id;
+    const del = mine ? `<button class="btn btn-ghost block small" type="button" data-hl-del="${hid}">Delete this highlight</button>` : '';
+    const items = (data || []).map((it) => {
+      if (it.kind === 'photo') return `<img class="hl-media" src="${esc(publicUrl(it.media_path))}" alt="Highlight photo" loading="lazy">`;
+      const bg = TEXT_BGS[Number(it.bg) || 0] || TEXT_BGS[0];
+      return `<div class="hl-text" style="background:linear-gradient(170deg,${bg[0]} 0%,${bg[1]} 100%)"><p class="story-text">${esc(it.text_body)}</p></div>`;
+    }).join('');
+    $('#hlList').innerHTML = del + (items || '<p class="empty-note">This highlight is empty.</p>');
+  }
+
   async function openPeople(kind, uid) {
     $('#peopleTitle').textContent = kind === 'followers' ? 'Followers' : 'Following';
     $('#peopleList').innerHTML = '<p class="empty-note">Loading…</p>';
@@ -1912,6 +1983,14 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     const savedHtml = isMe
       ? `<h3 class="section-sub">Saved</h3>${saved.length ? saved.map(postCard).join('') : '<p class="empty-note">Tap the bookmark on a post to save it here.</p>'}`
       : '';
+    // highlight bubbles (RLS hides them when the account is private and I do not follow)
+    let hlHtml = '';
+    if (!blocked) {
+      const { data: hls } = await db.from('highlights').select('id,title,user_id').eq('user_id', p.id).order('created_at', { ascending: true }).limit(30);
+      if (hls && hls.length) {
+        hlHtml = `<div class="hl-row">${hls.map((h) => `<button class="hl-bubble" type="button" data-hl-open="${h.id}" data-hl-title="${esc(h.title)}" data-hl-owner="${h.user_id}"><span class="hl-ring">★</span><span>${esc(h.title)}</span></button>`).join('')}</div>`;
+      }
+    }
     let blockedHtml = '';
     if (isMe) {
       const ids = [...state.blockedIds];
@@ -1941,6 +2020,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
         <div data-people="followers" data-uid="${p.id}" role="button" tabindex="0"><b>${state.followers[p.id] || 0}</b><span>Followers</span></div>
         <div data-people="following" data-uid="${p.id}" role="button" tabindex="0"><b>${state.following[p.id] || 0}</b><span>Following</span></div>
       </div>
+      ${hlHtml}
       <div class="prof-actions">${actions}</div>
       <h3 class="section-sub">Posts</h3>
       ${postsHtml}
@@ -2861,10 +2941,28 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
   $('#vFoot').addEventListener('click', (e) => {
     const b = e.target.closest('[data-sreplies]');
     if (b) openStoryReplies(b.dataset.sreplies);
+    if (e.target.closest('[data-hl-add]')) addToHighlight(currentStory());
+  });
+  $('#feed').addEventListener('click', (e) => {
+    if (!e.target.closest('[data-more]')) return;
+    state.postLimit += 60;
+    loadPosts().then(renderAll);
+  });
+  $('#hlList').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-hl-del]');
+    if (!b) return;
+    if (!window.confirm('Delete this highlight and everything in it?')) return;
+    const { error } = await db.from('highlights').delete().eq('id', b.dataset.hlDel);
+    if (error) return toast(friendly(error));
+    $('#hlSheet').classList.add('hidden');
+    renderProfile();
+    toast('Highlight deleted');
   });
   $('#meView').addEventListener('click', (e) => {
     const s = e.target.closest('[data-people]');
     if (s) openPeople(s.dataset.people, s.dataset.uid);
+    const h = e.target.closest('[data-hl-open]');
+    if (h) openHighlight(h.dataset.hlOpen, h.dataset.hlTitle, h.dataset.hlOwner);
   });
 
   // admin
