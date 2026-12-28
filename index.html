@@ -441,6 +441,13 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
 .car-count{position:absolute;top:10px;right:10px;padding:3px 9px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;font-weight:700}
 .thumbs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
 .thumbs img{width:90px;height:90px;object-fit:cover;border-radius:12px;flex:none}
+/* step 5: mentions, story replies, list above story viewer */
+.mention{color:#f9a8d4;font-weight:700}
+.sreply{display:flex;gap:8px;align-items:center;flex:1;min-width:0}
+.sreply input{flex:1;min-width:0;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.45);color:#fff;font-size:16px}
+.sreply .vmini{min-height:44px;flex:none}
+#vFoot{flex-wrap:wrap}
+#peopleSheet{z-index:80}
 </style>
 </head>
 <body>
@@ -923,8 +930,12 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
 
   /* ---------- shared helpers (batch 1) ---------- */
   const POST_FIELDS = 'id,user_id,kind,caption,media_path,like_count,comment_count,created_at,visibility,comments_enabled,edited_at,extra_media,author:profiles!posts_user_id_fkey(username,display_name,avatar_url)';
-  const richText = (s) => String(s ?? '').split(/(#[\p{L}\p{N}_]{2,40})/u)
-    .map((part, i) => (i % 2 ? `<button class="htag" type="button" data-tag="${esc(part.slice(1))}">${esc(part)}</button>` : esc(part)))
+  const richText = (s) => String(s ?? '').split(/(#[\p{L}\p{N}_]{2,40}|@[A-Za-z0-9_][A-Za-z0-9_.]{1,22}[A-Za-z0-9_])/u)
+    .map((part, i) => {
+      if (!(i % 2)) return esc(part);
+      if (part[0] === '@') return `<span class="mention">${esc(part)}</span>`;
+      return `<button class="htag" type="button" data-tag="${esc(part.slice(1))}">${esc(part)}</button>`;
+    })
     .join('');
 
   /* ---------- state ---------- */
@@ -1067,6 +1078,9 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     state.blockedIds = new Set();
     state.savedIds = new Set();
     state.unread = 0;
+    if (state.noteChannel) db.removeChannel(state.noteChannel);
+    state.noteChannel = null;
+    state.noteUser = null;
     paintBell();
     closeAllOverlays();
     $('#appView').classList.add('hidden');
@@ -1079,6 +1093,21 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     await Promise.all([loadPosts(), loadStories(), loadGroups(), loadFollows(), loadBlocks(), loadUnread()]);
     renderAll();
     subscribeMessages();
+    subscribeNotes();
+  }
+
+  // live notifications: the bell and a toast update the moment something arrives
+  function subscribeNotes() {
+    if (!state.me || state.noteUser === state.me.id) return;
+    state.noteUser = state.me.id;
+    if (state.noteChannel) db.removeChannel(state.noteChannel);
+    state.noteChannel = db.channel('pulsaa-notes')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${state.me.id}` }, () => {
+        state.unread += 1;
+        paintBell();
+        toast('New notification');
+      })
+      .subscribe();
   }
 
   async function loadPosts() {
@@ -1533,7 +1562,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
       ${avatar(u.display_name, u.id, 'sm', u.avatar_url)}
       <div class="grow"><p class="name">${esc(u.display_name)}</p><p class="handle">@${esc(u.username)}</p></div>
     </button>`;
-  const NOTE_TEXT = { like: 'liked your post', comment: 'commented on your post', follow: 'started following you', story_like: 'liked your story', comment_like: 'liked your comment' };
+  const NOTE_TEXT = { like: 'liked your post', comment: 'commented on your post', follow: 'started following you', story_like: 'liked your story', comment_like: 'liked your comment', mention: 'mentioned you', story_reply: 'replied to your story' };
 
   async function loadBlocks() {
     const { data, error } = await db.from('blocks').select('blocked_id').eq('blocker_id', state.me.id);
@@ -1642,13 +1671,16 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
       if (mine) {
         const views = await db.from('story_views').select('viewer_id', { count: 'exact', head: true }).eq('story_id', s.id);
         if (viewer.sid !== s.id) return;
-        foot.innerHTML = `<span class="vstat">👁 ${views.count || 0} views · ❤️ ${reactCount}</span>`;
+        const replies = await db.from('story_replies').select('id', { count: 'exact', head: true }).eq('story_id', s.id);
+        if (viewer.sid !== s.id) return;
+        foot.innerHTML = `<span class="vstat">👁 ${views.count || 0} · ❤️ ${reactCount}</span><button class="vmini" type="button" data-sreplies="${s.id}">💬 ${replies.count || 0} replies</button>`;
         return;
       }
       const mineRes = await db.from('story_reactions').select('user_id').eq('story_id', s.id).eq('user_id', state.me.id).maybeSingle();
       if (viewer.sid !== s.id) return;
       const on = !!mineRes.data;
-      foot.innerHTML = `<button class="vreact" type="button" data-sreact aria-pressed="${on}">${on ? '❤️' : '🤍'} ${reactCount}</button>`;
+      foot.innerHTML = `<button class="vreact" type="button" data-sreact aria-pressed="${on}">${on ? '❤️' : '🤍'} ${reactCount}</button>
+        <form class="sreply" id="sReply"><input id="sReplyInput" maxlength="200" placeholder="Reply…" autocomplete="off" aria-label="Reply to story"><button class="vmini" type="submit">Send</button></form>`;
     } catch (err) {
       foot.innerHTML = '';
     }
@@ -1774,6 +1806,39 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     const { error } = await db.rpc('delete_my_account');
     if (error) return toast(friendly(error));
     await db.auth.signOut();
+  }
+
+  async function sendStoryReply(e) {
+    e.preventDefault();
+    if (state.me.banned) return toast('Your account is banned.');
+    const input = $('#sReplyInput');
+    const body = (input ? input.value : '').trim().slice(0, 200);
+    if (!body || !viewer.sid) return;
+    const { error } = await db.from('story_replies').insert({ story_id: viewer.sid, user_id: state.me.id, body });
+    if (error) return toast(friendly(error));
+    input.value = '';
+    toast('Reply sent');
+  }
+
+  async function openStoryReplies(sid) {
+    $('#peopleTitle').textContent = 'Story replies';
+    $('#peopleList').innerHTML = '<p class="empty-note">Loading…</p>';
+    $('#peopleSheet').classList.remove('hidden');
+    const { data, error } = await db.from('story_replies').select('id,body,created_at,user_id').eq('story_id', sid).order('created_at', { ascending: true }).limit(200);
+    if (error) { $('#peopleList').innerHTML = `<p class="empty-note">${esc(friendly(error))}</p>`; return; }
+    const rows = data || [];
+    const ids = [...new Set(rows.map((r) => r.user_id))];
+    const names = {};
+    if (ids.length) {
+      const { data: ps } = await db.from('profiles').select('id,username,display_name,avatar_url').in('id', ids);
+      (ps || []).forEach((p) => { names[p.id] = p; });
+    }
+    $('#peopleList').innerHTML = rows.length
+      ? rows.map((r) => {
+        const a = names[r.user_id] || { id: '', display_name: 'Someone', username: 'unknown' };
+        return `<div class="row">${avatar(a.display_name, r.user_id, 'sm', a.avatar_url)}<div class="grow"><p class="name">${esc(a.display_name)} <span class="handle">· ${ago(r.created_at)}</span></p><p class="ctext">${esc(r.body)}</p></div></div>`;
+      }).join('')
+      : '<p class="empty-note">No replies yet.</p>';
   }
 
   async function openPeople(kind, uid) {
@@ -2762,6 +2827,11 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
   $('#secPrivate').addEventListener('change', togglePrivate);
   $('#secNotes').addEventListener('change', toggleNotes);
   $('#secDelete').addEventListener('click', deleteAccount);
+  $('#vFoot').addEventListener('submit', (e) => { if (e.target.id === 'sReply') sendStoryReply(e); });
+  $('#vFoot').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-sreplies]');
+    if (b) openStoryReplies(b.dataset.sreplies);
+  });
   $('#meView').addEventListener('click', (e) => {
     const s = e.target.closest('[data-people]');
     if (s) openPeople(s.dataset.people, s.dataset.uid);
