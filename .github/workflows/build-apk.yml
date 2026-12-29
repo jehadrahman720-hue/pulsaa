@@ -67,6 +67,8 @@ jobs:
         run: |
           cd build
           bubblewrap build --skipPwaValidation
+      
+     
 
       - uses: actions/upload-artifact@v4
         with:
