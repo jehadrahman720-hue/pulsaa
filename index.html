@@ -441,6 +441,8 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
 .car-count{position:absolute;top:10px;right:10px;padding:3px 9px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;font-weight:700}
 .thumbs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
 .thumbs img{width:90px;height:90px;object-fit:cover;border-radius:12px;flex:none}
+.mfa-qr{display:flex;justify-content:center;margin:8px 0}
+.mfa-qr svg{width:180px;height:180px;background:#fff;border-radius:12px;padding:8px}
 .hl-row{display:flex;gap:14px;overflow-x:auto;padding:4px 16px 14px;scrollbar-width:none}
 .hl-row::-webkit-scrollbar{display:none}
 .hl-bubble{flex:none;width:76px;display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;color:var(--text);font-size:12px;min-height:44px}
@@ -534,6 +536,16 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
         <button class="btn btn-primary block" id="submitBtn" type="submit">Log in</button>
       </form>
 
+      <form id="mfaLoginForm" class="hidden" novalidate>
+        <p class="note">Enter the 6-digit code from your authenticator app.</p>
+        <div class="field">
+          <label for="mfaLoginCode">Code</label>
+          <input id="mfaLoginCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+        </div>
+        <p class="err form-err" id="mfaLoginErr" role="alert"></p>
+        <button class="btn btn-primary block" id="mfaLoginBtn" type="submit">Verify</button>
+        <button class="link-btn" id="mfaLoginOut" type="button">Log out</button>
+      </form>
       <button class="link-btn" id="forgotBtn" type="button">Forgot password?</button>
     </div>
   </main>
@@ -571,10 +583,10 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     <section id="reelsView" class="hidden reels"></section>
 
     <section id="inboxView" class="hidden">
-      <h2 class="section-title">Inbox</h2>
+      <h2 class="section-title" data-i18n="inbox">Inbox</h2>
       <div class="seg" role="group" aria-label="Inbox tabs">
-        <button type="button" data-itab="messages" aria-pressed="true">Messages</button>
-        <button type="button" data-itab="groups" aria-pressed="false">Groups</button>
+        <button type="button" data-itab="messages" aria-pressed="true" data-i18n="messages">Messages</button>
+        <button type="button" data-itab="groups" aria-pressed="false" data-i18n="groups">Groups</button>
       </div>
       <div id="inboxMessages"></div>
       <div id="inboxGroups" class="hidden">
@@ -596,7 +608,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     </section>
 
     <section id="aiView" class="hidden">
-      <h2 class="section-title">AI helper</h2>
+      <h2 class="section-title" data-i18n="aiTitle">AI helper</h2>
       <div class="ai-card">
         <p class="note">Caption ideas and video checks run on your device. They are suggestions only. No tool can guarantee that a video goes viral.</p>
         <div class="field">
@@ -622,7 +634,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     </section>
 
     <section id="searchView" class="hidden">
-      <h2 class="section-title">Search</h2>
+      <h2 class="section-title" data-i18n="searchTitle">Search</h2>
       <input id="searchInput" class="search-input" type="search" placeholder="Search people or posts" maxlength="40" autocomplete="off">
       <div id="searchOut"></div>
     </section>
@@ -630,7 +642,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     <section id="meView" class="hidden"></section>
 
     <section id="adminView" class="hidden">
-      <h2 class="section-title">Admin</h2>
+      <h2 class="section-title" data-i18n="adminTitle">Admin</h2>
       <div id="adminStats"></div>
       <h3 class="section-sub">Open reports</h3>
       <div id="reportList"></div>
@@ -641,11 +653,11 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     </section>
 
     <nav class="bottomnav" aria-label="Main">
-      <button type="button" data-nav="feed" aria-pressed="true"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
-      <button type="button" data-nav="reels" aria-pressed="false"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M10 8.5v7l5.5-3.5z"/></svg><span>Reels</span></button>
+      <button type="button" data-nav="feed" aria-pressed="true"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span data-i18n="home">Home</span></button>
+      <button type="button" data-nav="reels" aria-pressed="false"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M10 8.5v7l5.5-3.5z"/></svg><span data-i18n="reels">Reels</span></button>
       <button type="button" class="plus" data-nav="create" aria-label="Create"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
-      <button type="button" data-nav="inbox" aria-pressed="false"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 13l2.5-8h13L21 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 13h5l1 2h6l1-2h5"/></svg><span>Inbox</span></button>
-      <button type="button" data-nav="me" aria-pressed="false"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profile</span></button>
+      <button type="button" data-nav="inbox" aria-pressed="false"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 13l2.5-8h13L21 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 13h5l1 2h6l1-2h5"/></svg><span data-i18n="inbox">Inbox</span></button>
+      <button type="button" data-nav="me" aria-pressed="false"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span data-i18n="profile">Profile</span></button>
     </nav>
   </div>
 
@@ -740,6 +752,9 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
       <button class="btn btn-primary block" id="secChangePass" type="button">Change password</button>
       <h3 class="section-sub">Other devices</h3>
       <button class="btn btn-ghost block" id="secLogoutOthers" type="button">Log out other devices</button>
+      <h3 class="section-sub">Two-step verification</h3>
+      <button class="btn btn-ghost block" id="mfaSetupBtn" type="button">Set up authenticator app</button>
+      <div id="mfaBox"></div>
       <h3 class="section-sub">Privacy</h3>
       <label class="chk-row"><input type="checkbox" id="secPrivate"> Private account (only followers see my posts)</label>
       <label class="chk-row"><input type="checkbox" id="secNotes"> Notifications on (likes, comments, follows)</label>
@@ -1070,6 +1085,13 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
   async function enterApp() {
     const user = state.session && state.session.user;
     if (!user || state.loadingFor === user.id) return;
+    // two-step check: if this account needs an authenticator code, ask for it first
+    const { data: aal } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aal && aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') {
+      showAuthScreen();
+      showMfaLogin(true);
+      return;
+    }
     state.loadingFor = user.id;
     const { data, error } = await db.from('profiles').select('id,username,display_name,role,banned,bio,avatar_url,is_private,notifications_on').eq('id', user.id).maybeSingle();
     state.loadingFor = null;
@@ -1090,6 +1112,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
   }
 
   function leaveApp() {
+    showMfaLogin(false);
     state.me = null;
     state.posts = [];
     state.likedIds = new Map();
@@ -1782,6 +1805,514 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     });
   }
 
+  /* ---------- language: whole app in Bangla or English (runtime translator) ---------- */
+  const BN_DICT = {
+    'AI helper': 'AI সহায়ক',
+    'About the group': 'গ্রুপ সম্পর্কে',
+    'Accept': 'গ্রহণ করুন',
+    'Account': 'অ্যাকাউন্ট',
+    'Account menu': 'অ্যাকাউন্ট মেনু',
+    'Account created. Open the confirmation link sent to your email, then log in.': 'অ্যাকাউন্ট তৈরি হয়েছে। আপনার ইমেইলে পাঠানো নিশ্চিত করার লিংকটি খুলুন, তারপর লগ ইন করুন।',
+    'Account is private now': 'অ্যাকাউন্ট এখন প্রাইভেট',
+    'Account is public now': 'অ্যাকাউন্ট এখন পাবলিক',
+    'Account not deleted.': 'অ্যাকাউন্ট মোছা হয়নি।',
+    'Add a comment': 'মন্তব্য লিখুন',
+    'Add a story': 'স্টোরি যোগ করুন',
+    'Added to highlight': 'হাইলাইটে যোগ হয়েছে',
+    'Admin': 'অ্যাডমিন',
+    'admin': 'অ্যাডমিন',
+    'Admin panel': 'অ্যাডমিন প্যানেল',
+    'All groups': 'সব গ্রুপ',
+    'All Posts': 'সব পোস্ট',
+    'Allow comments': 'মন্তব্যের অনুমতি দিন',
+    'AI': 'AI',
+    'At least 6 characters': 'কমপক্ষে ৬ অক্ষর',
+    'Back to log in': 'লগ ইনে ফিরে যান',
+    'Ban author': 'লেখককে ব্যান করুন',
+    'Ban user': 'ব্যবহারকারীকে ব্যান করুন',
+    'Banned': 'ব্যান করা',
+    'Bio': 'বায়ো',
+    'Block': 'ব্লক',
+    'Block this user? You will not see their posts or comments.': 'এই ব্যবহারকারীকে ব্লক করবেন? আপনি তাদের পোস্ট বা মন্তব্য দেখতে পারবেন না।',
+    'Blocked users': 'ব্লক করা ব্যবহারকারী',
+    'Brightness looks good': 'উজ্জ্বলতা ভালো আছে',
+    'Cancel': 'বাতিল',
+    'Caption': 'ক্যাপশন',
+    'Change password': 'পাসওয়ার্ড বদলান',
+    'Chats': 'চ্যাট',
+    'Check a video before posting': 'পোস্ট করার আগে ভিডিও যাচাই করুন',
+    'Checking video…': 'ভিডিও যাচাই হচ্ছে…',
+    'Choose a photo first.': 'আগে একটি ছবি বেছে নিন।',
+    'Choose a valid file first.': 'আগে একটি সঠিক ফাইল বেছে নিন।',
+    'Choose reaction': 'রিঅ্যাকশন বেছে নিন',
+    'Close': 'বন্ধ করুন',
+    'Close chat': 'চ্যাট বন্ধ করুন',
+    'Close comments': 'মন্তব্য বন্ধ করুন',
+    'Close stories': 'স্টোরি বন্ধ করুন',
+    'Code': 'কোড',
+    'Comment deleted': 'মন্তব্য মুছে ফেলা হয়েছে',
+    'Comments': 'মন্তব্য',
+    'Confirm new password': 'নতুন পাসওয়ার্ড আবার লিখুন',
+    'Confirm password': 'পাসওয়ার্ড নিশ্চিত করুন',
+    'Copied': 'কপি হয়েছে',
+    'Copy': 'কপি',
+    'Copy is not available here': 'এখানে কপি করা যাবে না',
+    'Could not load the Supabase library. Check your internet connection and reload.': 'Supabase লাইব্রেরি লোড করা যায়নি। ইন্টারনেট দেখে পেজ আবার লোড করুন।',
+    'Could not load your profile.': 'আপনার প্রোফাইল লোড করা যায়নি।',
+    'Could not open this chat.': 'এই চ্যাট খোলা যায়নি।',
+    'Could not read the video length. Try an MP4 file.': 'ভিডিওর দৈর্ঘ্য পড়া যায়নি। MP4 ফাইল দিয়ে চেষ্টা করুন।',
+    'Create': 'তৈরি করুন',
+    'Create a group': 'গ্রুপ তৈরি করুন',
+    'Create account': 'অ্যাকাউন্ট তৈরি করুন',
+    'Create group': 'গ্রুপ তৈরি করুন',
+    'Creator': 'ক্রিয়েটর',
+    'Danger zone': 'বিপজ্জনক এলাকা',
+    'Dark mode': 'ডার্ক মোড',
+    'Dark mode on': 'ডার্ক মোড চালু',
+    'Decline': 'প্রত্যাখ্যান',
+    'Delete': 'মুছুন',
+    'Delete my account': 'আমার অ্যাকাউন্ট মুছুন',
+    'Delete post': 'পোস্ট মুছুন',
+    'Delete this comment and its replies?': 'এই মন্তব্য ও এর উত্তরগুলো মুছবেন?',
+    'Delete this group for everyone?': 'সবার জন্য এই গ্রুপটি মুছবেন?',
+    'Delete this highlight': 'এই হাইলাইট মুছুন',
+    'Delete this highlight and everything in it?': 'এই হাইলাইট ও এর ভেতরের সব কিছু মুছবেন?',
+    'Delete this message?': 'এই মেসেজ মুছবেন?',
+    'Delete this post permanently?': 'এই পোস্টটি স্থায়ীভাবে মুছবেন?',
+    'Delete this post?': 'এই পোস্ট মুছবেন?',
+    'Delete this story?': 'এই স্টোরি মুছবেন?',
+    'Discussion': 'আলোচনা',
+    'Discussions': 'আলোচনাসমূহ',
+    'Dismiss': 'বাতিল করুন',
+    'Display name': 'প্রদর্শিত নাম',
+    'Edit post': 'পোস্ট এডিট করুন',
+    'Edit profile': 'প্রোফাইল এডিট করুন',
+    'edited': 'এডিট করা',
+    'Email': 'ইমেইল',
+    'Enter a display name (1–40 characters).': 'প্রদর্শিত নাম লিখুন (১–৪০ অক্ষর)।',
+    'Enter a valid email address.': 'সঠিক ইমেইল ঠিকানা লিখুন।',
+    'Enter the 6-digit code from your authenticator app.': 'অথেনটিকেটর অ্যাপের ৬ সংখ্যার কোডটি লিখুন।',
+    'Enter your display name (1–40 characters).': 'আপনার প্রদর্শিত নাম লিখুন (১–৪০ অক্ষর)।',
+    'English is on': 'English চালু হয়েছে',
+    'Bangla is on': 'বাংলা চালু হয়েছে',
+    'Everyone': 'সবাই',
+    'File is too large (max 50 MB).': 'ফাইলটি অনেক বড় (সর্বোচ্চ ৫০ MB)।',
+    'Filter posts': 'পোস্ট ফিল্টার',
+    'Follow': 'ফলো',
+    'Followers': 'ফলোয়ার',
+    'followers': 'ফলোয়ার',
+    'Followers only': 'শুধু ফলোয়াররা',
+    'Following': 'ফলোয়িং',
+    'Forgot password?': 'পাসওয়ার্ড ভুলে গেছেন?',
+    'Generate captions': 'ক্যাপশন তৈরি করুন',
+    'Give the group a name.': 'গ্রুপের একটি নাম দিন।',
+    'Group created': 'গ্রুপ তৈরি হয়েছে',
+    'Group deleted': 'গ্রুপ মুছে ফেলা হয়েছে',
+    'Group name': 'গ্রুপের নাম',
+    'Groups': 'গ্রুপ',
+    'Hide': 'লুকান',
+    'Hide password': 'পাসওয়ার্ড লুকান',
+    'Highlight': 'হাইলাইট',
+    'Highlight deleted': 'হাইলাইট মুছে ফেলা হয়েছে',
+    'Highlight name (up to 30 characters):': 'হাইলাইটের নাম (৩০ অক্ষর পর্যন্ত):',
+    'Highlights': 'হাইলাইটস',
+    'Home': 'হোম',
+    'Inbox': 'ইনবক্স',
+    'Inbox tabs': 'ইনবক্স ট্যাব',
+    'Join': 'যোগ দিন',
+    'Joined': 'যোগ দেওয়া হয়েছে',
+    'Joined the group': 'গ্রুপে যোগ দেওয়া হয়েছে',
+    'Landscape video. Vertical 9:16 usually works better for reels.': 'ল্যান্ডস্কেপ ভিডিও। রিলের জন্য সাধারণত ভার্টিক্যাল 9:16 ভালো কাজ করে।',
+    'Latest': 'সর্বশেষ',
+    'Left the group': 'গ্রুপ ছেড়ে দেওয়া হয়েছে',
+    'letters, numbers, . or _': 'অক্ষর, সংখ্যা, . বা _',
+    'Light mode': 'লাইট মোড',
+    'Light mode on': 'লাইট মোড চালু',
+    'Like': 'লাইক',
+    'Like error:': 'লাইক ত্রুটি:',
+    'Link copied to clipboard': 'লিংক কপি হয়েছে',
+    'Load more posts': 'আরও পোস্ট দেখুন',
+    'Loading…': 'লোড হচ্ছে…',
+    'Log in': 'লগ ইন',
+    'Log out': 'লগ আউট',
+    'Log out from all your other devices?': 'আপনার অন্য সব ডিভাইস থেকে লগ আউট করবেন?',
+    'Log out other devices': 'অন্য ডিভাইস থেকে লগ আউট করুন',
+    'Login email': 'লগইন ইমেইল',
+    'Looks dark. Record in better light.': 'ভিডিওটি অন্ধকার লাগছে। ভালো আলোতে রেকর্ড করুন।',
+    'Looks overexposed. Lower the brightness or avoid direct sunlight.': 'ভিডিওটি বেশি আলোকিত লাগছে। উজ্জ্বলতা কমান বা সরাসরি রোদ এড়িয়ে চলুন।',
+    'Main': 'প্রধান',
+    'Message': 'মেসেজ',
+    'Message deleted': 'মেসেজ মুছে ফেলা হয়েছে',
+    'Message requests': 'মেসেজ অনুরোধ',
+    'Messages': 'মেসেজ',
+    'Network problem. Check your connection and try again.': 'নেটওয়ার্ক সমস্যা। আপনার ইন্টারনেট দেখে আবার চেষ্টা করুন।',
+    'New notification': 'নতুন নোটিফিকেশন',
+    'New password': 'নতুন পাসওয়ার্ড',
+    'New photo': 'নতুন ছবি',
+    'New post': 'নতুন পোস্ট',
+    'New reel': 'নতুন রিল',
+    'New story': 'নতুন স্টোরি',
+    'Next story': 'পরের স্টোরি',
+    'No authenticator app is set up for this account.': 'এই অ্যাকাউন্টে কোনো অথেনটিকেটর অ্যাপ সেট করা নেই।',
+    'No blocked users.': 'কোনো ব্লক করা ব্যবহারকারী নেই।',
+    'No comments yet. Start the conversation.': 'এখনো কোনো মন্তব্য নেই। আলোচনা শুরু করুন।',
+    'No groups yet.': 'এখনো কোনো গ্রুপ নেই।',
+    'No hashtags yet.': 'এখনো কোনো হ্যাশট্যাগ নেই।',
+    'No messages yet': 'এখনো কোনো মেসেজ নেই',
+    'No notifications yet.': 'এখনো কোনো নোটিফিকেশন নেই।',
+    'No one yet.': 'এখনো কেউ নেই।',
+    'No open reports.': 'কোনো খোলা রিপোর্ট নেই।',
+    'No open user reports.': 'কোনো খোলা ব্যবহারকারী রিপোর্ট নেই।',
+    'No people found.': 'কাউকে পাওয়া যায়নি।',
+    'No posts found.': 'কোনো পোস্ট পাওয়া যায়নি।',
+    'No posts here yet.': 'এখানে এখনো কোনো পোস্ট নেই।',
+    'No posts yet.': 'এখনো কোনো পোস্ট নেই।',
+    'No reels yet. Tap + to post the first one.': 'এখনো কোনো রিল নেই। প্রথমটি পোস্ট করতে + চাপুন।',
+    'No replies yet.': 'এখনো কোনো উত্তর নেই।',
+    'No stories in the last 24 hours': 'গত ২৪ ঘণ্টায় কোনো স্টোরি নেই',
+    'No users yet.': 'এখনো কোনো ব্যবহারকারী নেই।',
+    'Not allowed. Make sure you are logged in and not banned.': 'অনুমতি নেই। লগ ইন আছেন এবং ব্যান হননি কিনা দেখুন।',
+    'Not available': 'উপলব্ধ নয়',
+    'Notifications': 'নোটিফিকেশন',
+    'Notifications off': 'নোটিফিকেশন বন্ধ',
+    'Notifications on': 'নোটিফিকেশন চালু',
+    'Notifications on (likes, comments, follows)': 'নোটিফিকেশন চালু (লাইক, মন্তব্য, ফলো)',
+    'Only me': 'শুধু আমি',
+    'only me': 'শুধু আমি',
+    'Open reports': 'খোলা রিপোর্ট',
+    'Other devices': 'অন্য ডিভাইস',
+    'Other devices logged out': 'অন্য ডিভাইস থেকে লগ আউট করা হয়েছে',
+    'Password': 'পাসওয়ার্ড',
+    'Password changed': 'পাসওয়ার্ড বদলানো হয়েছে',
+    'Password must be at least 6 characters.': 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।',
+    'Password updated. You are now logged in.': 'পাসওয়ার্ড আপডেট হয়েছে। আপনি এখন লগ ইন আছেন।',
+    'Passwords do not match.': 'পাসওয়ার্ড মিলছে না।',
+    'People': 'মানুষ',
+    'Photo': 'ছবি',
+    'Photo ready': 'ছবি প্রস্তুত',
+    'Photo is too large (max 50 MB).': 'ছবিটি অনেক বড় (সর্বোচ্চ ৫০ MB)।',
+    'Photos': 'ছবিগুলো',
+    'Post': 'পোস্ট',
+    'Post deleted': 'পোস্ট মুছে ফেলা হয়েছে',
+    'Post type': 'পোস্টের ধরন',
+    'Post updated': 'পোস্ট আপডেট হয়েছে',
+    'Posted!': 'পোস্ট হয়েছে!',
+    'Posts': 'পোস্ট',
+    'Privacy': 'গোপনীয়তা',
+    'Private account (only followers see my posts)': 'প্রাইভেট অ্যাকাউন্ট (শুধু ফলোয়াররা পোস্ট দেখবে)',
+    'Profile': 'প্রোফাইল',
+    'Profile missing.': 'প্রোফাইল পাওয়া যায়নি।',
+    'Profile not found.': 'প্রোফাইল পাওয়া যায়নি।',
+    'Profile saved': 'প্রোফাইল সেভ হয়েছে',
+    'Pulsaa — Reels • Community • AI': 'Pulsaa — রিল • কমিউনিটি • AI',
+    'Reel': 'রিল',
+    'Reels': 'রিল',
+    'Reels • Community • AI': 'রিল • কমিউনিটি • AI',
+    'Removed from saved': 'সেভ থেকে সরানো হয়েছে',
+    'Reply': 'উত্তর',
+    'Reply sent': 'উত্তর পাঠানো হয়েছে',
+    'Reply to story': 'স্টোরিতে উত্তর দিন',
+    'Report': 'রিপোর্ট',
+    'Report post': 'পোস্ট রিপোর্ট করুন',
+    'Report sent to the admins': 'রিপোর্ট অ্যাডমিনদের কাছে পাঠানো হয়েছে',
+    'Request accepted': 'অনুরোধ গ্রহণ করা হয়েছে',
+    'Request declined': 'অনুরোধ প্রত্যাখ্যান করা হয়েছে',
+    'Reset link sent. Check your email.': 'পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে। ইমেইল দেখুন।',
+    'Save changes': 'পরিবর্তন সেভ করুন',
+    'Save post': 'পোস্ট সেভ করুন',
+    'Save profile': 'প্রোফাইল সেভ করুন',
+    'Saved': 'সেভ করা',
+    'Say hello 👋': 'হ্যালো বলুন 👋',
+    'Say something about it…': 'এই বিষয়ে কিছু লিখুন…',
+    'Scan this QR code with Google Authenticator, then type the 6-digit code below.': 'এই QR কোডটি Google Authenticator দিয়ে স্ক্যান করুন, তারপর নিচে ৬ সংখ্যার কোড লিখুন।',
+    'Search': 'খোঁজ',
+    'Search people or posts': 'মানুষ বা পোস্ট খুঁজুন',
+    'Searching…': 'খোঁজা হচ্ছে…',
+    'Security': 'নিরাপত্তা',
+    'Seen': 'দেখা হয়েছে',
+    'Send': 'পাঠান',
+    'Send a photo': 'একটি ছবি পাঠান',
+    'Send reset link': 'রিসেট লিংক পাঠান',
+    'Sent requests': 'পাঠানো অনুরোধ',
+    'Set new password': 'নতুন পাসওয়ার্ড সেট করুন',
+    'Set up authenticator app': 'অথেনটিকেটর অ্যাপ সেট করুন',
+    'Share': 'শেয়ার',
+    'Share story': 'স্টোরি শেয়ার করুন',
+    'Share this link:': 'এই লিংকটি শেয়ার করুন:',
+    'Shared!': 'শেয়ার হয়েছে!',
+    'Show': 'দেখান',
+    'Show password': 'পাসওয়ার্ড দেখান',
+    'Someone': 'কেউ',
+    'Something new on Pulsaa': 'Pulsaa-তে নতুন কিছু',
+    'Something went wrong.': 'কিছু একটা সমস্যা হয়েছে।',
+    'Sound off': 'সাউন্ড বন্ধ',
+    'Sound on': 'সাউন্ড চালু',
+    'Stories': 'স্টোরি',
+    'Stories 24h': 'স্টোরি (২৪ ঘণ্টা)',
+    'Story': 'স্টোরি',
+    'Story deleted': 'স্টোরি মুছে ফেলা হয়েছে',
+    'Story replies': 'স্টোরির উত্তরসমূহ',
+    'Story shared. It stays for 24 hours.': 'স্টোরি শেয়ার হয়েছে। এটি ২৪ ঘণ্টা থাকবে।',
+    'Story text': 'স্টোরির লেখা',
+    'Story type': 'স্টোরির ধরন',
+    'Suggest captions and hashtags': 'ক্যাপশন ও হ্যাশট্যাগ প্রস্তাব করুন',
+    'Tap the bookmark on a post to save it here.': 'কোনো পোস্ট সেভ করতে বুকমার্ক চাপুন, এখানে দেখা যাবে।',
+    'Tap to change photo': 'ছবি বদলাতে ট্যাপ করুন',
+    'Tap to choose a photo': 'ছবি বেছে নিতে ট্যাপ করুন',
+    'Tap to choose a video': 'ভিডিও বেছে নিতে ট্যাপ করুন',
+    'Tap to choose photos (you can pick several)': 'ছবি বেছে নিতে ট্যাপ করুন (একাধিক বেছে নিতে পারবেন)',
+    'Tell people about you': 'নিজের সম্পর্কে লিখুন',
+    'Text': 'টেক্সট',
+    'This browser cannot read this video. Try an MP4 file.': 'এই ব্রাউজার ভিডিওটি পড়তে পারছে না। MP4 ফাইল দিয়ে চেষ্টা করুন।',
+    'This email already has an account. Try logging in.': 'এই ইমেইলে আগে থেকেই অ্যাকাউন্ট আছে। লগ ইন করে দেখুন।',
+    'This highlight is empty.': 'এই হাইলাইট খালি।',
+    'This is a message request. Accept it in Inbox to reply.': 'এটি একটি মেসেজ অনুরোধ। উত্তর দিতে ইনবক্সে গিয়ে গ্রহণ করুন।',
+    'This permanently deletes your account. Type DELETE to confirm.': 'এটি আপনার অ্যাকাউন্ট স্থায়ীভাবে মুছে দেবে। নিশ্চিত করতে DELETE লিখুন।',
+    'This username is already taken.': 'এই ইউজারনেমটি আগে থেকেই নেওয়া।',
+    'Tip: show the main subject or action in the first 3 seconds.': 'টিপ: প্রথম ৩ সেকেন্ডে মূল বিষয় বা কাজটি দেখান।',
+    'Trending': 'ট্রেন্ডিং',
+    'Trending hashtags': 'ট্রেন্ডিং হ্যাশট্যাগ',
+    'Nothing trending yet.': 'এখনো কিছু ট্রেন্ড করছে না।',
+    'Turn on': 'চালু করুন',
+    'Two-step verification': 'দুই-ধাপ যাচাই',
+    'Two-step verification is on': 'দুই-ধাপ যাচাই চালু আছে',
+    'Type a name, a word or a #hashtag above.': 'উপরে একটি নাম, শব্দ বা #হ্যাশট্যাগ লিখুন।',
+    'Unban': 'ব্যান তুলুন',
+    'Unblock': 'ব্লক তুলুন',
+    'Unblock this user first.': 'আগে এই ব্যবহারকারীর ব্লক তুলুন।',
+    'Unknown': 'অজানা',
+    'Unverify': 'ভেরিফাই বাতিল',
+    'Up to 60 seconds and 50 MB. Vertical 9:16 works best.': 'সর্বোচ্চ ৬০ সেকেন্ড ও ৫০ MB। ভার্টিক্যাল 9:16 সবচেয়ে ভালো।',
+    'Upload failed. Try again.': 'আপলোড ব্যর্থ হয়েছে। আবার চেষ্টা করুন।',
+    'User': 'ব্যবহারকারী',
+    'User banned': 'ব্যবহারকারী ব্যান হয়েছে',
+    'User blocked': 'ব্যবহারকারী ব্লক হয়েছে',
+    'User reports': 'ব্যবহারকারীর রিপোর্ট',
+    'User unbanned': 'ব্যবহারকারীর ব্যান তোলা হয়েছে',
+    'User unblocked': 'ব্যবহারকারীর ব্লক তোলা হয়েছে',
+    'Users': 'ব্যবহারকারী',
+    'Username': 'ইউজারনেম',
+    'Username: 3–24 letters, numbers, dots or underscores.': 'ইউজারনেম: ৩–২৪ অক্ষর, সংখ্যা, ডট বা আন্ডারস্কোর।',
+    'Verified badge added': 'ভেরিফাইড ব্যাজ যোগ হয়েছে',
+    'Verified badge removed': 'ভেরিফাইড ব্যাজ সরানো হয়েছে',
+    'Verify': 'ভেরিফাই করুন',
+    'Very short. Aim for 7–30 seconds.': 'খুব ছোট। ৭–৩০ সেকেন্ডের মধ্যে রাখুন।',
+    'Video': 'ভিডিও',
+    'Waiting for them to accept your message request.': 'তারা আপনার মেসেজ অনুরোধ গ্রহণ করার অপেক্ষায়।',
+    'What is happening now?': 'এখন কী হচ্ছে?',
+    'What is this group about?': 'এই গ্রুপ কী নিয়ে?',
+    'What is your post about?': 'আপনার পোস্টটি কী নিয়ে?',
+    'What to create': 'কী তৈরি করবেন',
+    'Who can see this?': 'এটি কে দেখতে পারবে?',
+    'Who can see this story?': 'এই স্টোরি কে দেখতে পারবে?',
+    'Why are you reporting this post? (short reason)': 'এই পোস্টটি কেন রিপোর্ট করছেন? (সংক্ষেপে কারণ)',
+    'Why are you reporting this user? (short reason)': 'এই ব্যবহারকারীকে কেন রিপোর্ট করছেন? (সংক্ষেপে কারণ)',
+    'Working…': 'কাজ চলছে…',
+    'Write a caption first.': 'আগে একটি ক্যাপশন লিখুন।',
+    'Write a message': 'একটি মেসেজ লিখুন',
+    'Write something first': 'আগে কিছু লিখুন',
+    'Write something first.': 'আগে কিছু লিখুন।',
+    'Write something for your followers. Up to 500 characters.': 'আপনার ফলোয়ারদের জন্য কিছু লিখুন। সর্বোচ্চ ৫০০ অক্ষর।',
+    'Write your story text first.': 'আগে আপনার স্টোরির লেখা লিখুন।',
+    'Wrong code. Try again.': 'কোড ভুল। আবার চেষ্টা করুন।',
+    'Wrong email or password.': 'ইমেইল বা পাসওয়ার্ড ভুল।',
+    'You already reported this post.': 'আপনি এই পোস্ট আগেই রিপোর্ট করেছেন।',
+    'You already reported this user.': 'আপনি এই ব্যবহারকারীকে আগেই রিপোর্ট করেছেন।',
+    'You blocked this user. Tap Unblock to see their posts.': 'আপনি এই ব্যবহারকারীকে ব্লক করেছেন। তাদের পোস্ট দেখতে ব্লক তুলুন।',
+    'Your account is banned from posting.': 'আপনার অ্যাকাউন্ট পোস্ট করা থেকে ব্যান করা হয়েছে।',
+    'Your account is banned.': 'আপনার অ্যাকাউন্ট ব্যান করা হয়েছে।',
+    'Your story': 'আপনার স্টোরি',
+    '6-digit code': '৬ সংখ্যার কোড',
+    '⭐ Highlight': '⭐ হাইলাইট',
+    'liked your post': 'আপনার পোস্ট লাইক করেছেন',
+    'commented on your post': 'আপনার পোস্টে মন্তব্য করেছেন',
+    'started following you': 'আপনাকে ফলো করা শুরু করেছেন',
+    'liked your story': 'আপনার স্টোরি লাইক করেছেন',
+    'liked your comment': 'আপনার মন্তব্য লাইক করেছেন',
+    'mentioned you': 'আপনাকে মেনশন করেছেন',
+    'replied to your story': 'আপনার স্টোরিতে উত্তর দিয়েছেন',
+    'sent you a notification': 'আপনাকে একটি নোটিফিকেশন পাঠিয়েছেন',
+    'unknown error': 'অজানা ত্রুটি',
+    'now': 'এখন',
+    'Pulsaa home': 'Pulsaa হোম',
+    'Message…': 'মেসেজ…',
+    'Reply…': 'উত্তর…',
+    'Add a comment…': 'মন্তব্য লিখুন…',
+    'How people will see you': 'মানুষ আপনাকে কীভাবে দেখবে',
+    'e.g. Rainy evening walk in Old Dhaka': 'যেমন: পুরান ঢাকায় বৃষ্টির সন্ধ্যার হাঁটা',
+    'e.g. Short video creators': 'যেমন: শর্ট ভিডিও ক্রিয়েটর',
+    'Background colour': 'ব্যাকগ্রাউন্ডের রঙ',
+    'Background': 'ব্যাকগ্রাউন্ড',
+    'Previous story': 'আগের স্টোরি',
+  };
+  const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+  const bnNum = (s) => String(s).replace(/[0-9]/g, (d) => BN_DIGITS[d]);
+  const bnTime = (t) => {
+    if (t === 'now') return 'এখন';
+    const m = /^(\d+)([mhd])$/.exec(t);
+    if (!m) return t;
+    return bnNum(m[1]) + { m: 'মি', h: 'ঘ', d: 'দি' }[m[2]];
+  };
+  const hasKey = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const BN_PATTERNS = [
+    [/^([\d,]+) members$/, (r) => bnNum(r[1]) + ' জন সদস্য'],
+    [/^Uploading (\d+)%$/, (r) => 'আপলোড হচ্ছে ' + bnNum(r[1]) + '%'],
+    [/^Comments · (\d+)$/, (r) => 'মন্তব্য · ' + bnNum(r[1])],
+    [/^Posts with (.+)$/, (r) => 'ট্যাগ ' + r[1] + ' এর পোস্ট'],
+    [/^(\d+) photos ready\. They will show as one post you can swipe\.$/, (r) => bnNum(r[1]) + 'টি ছবি প্রস্তুত। এগুলো একটি পোস্ট হিসেবে দেখাবে, যা সোয়াইপ করে দেখা যাবে।'],
+    [/^Like failed: (.*)$/, (r) => 'লাইক ব্যর্থ: ' + (hasKey(BN_DICT, r[1]) ? BN_DICT[r[1]] : r[1])],
+    [/^Resolution (.+?) is below 720p\. Record at 720p or higher for sharp reels\.$/, (r) => 'রেজোলিউশন ' + bnNum(r[1]) + ' — ৭২০p-এর নিচে। ভালো রিলের জন্য ৭২০p বা তার বেশিতে রেকর্ড করুন।'],
+    [/^Resolution (.+?): sharp enough$/, (r) => 'রেজোলিউশন ' + bnNum(r[1]) + ': পরিষ্কার আছে'],
+    [/^Length (.+?) s: OK$/, (r) => 'দৈর্ঘ্য ' + bnNum(r[1]) + ' সেকেন্ড: ঠিক আছে'],
+    [/^Size (.+?) MB: OK$/, (r) => 'আকার ' + bnNum(r[1]) + ' MB: ঠিক আছে'],
+    [/^Too large\. Maximum is (\d+) MB\.$/, (r) => 'অনেক বড়। সর্বোচ্চ ' + bnNum(r[1]) + ' MB।'],
+    [/^Too large: (.+?) MB\. Maximum is (\d+) MB\.$/, (r) => 'অনেক বড়: ' + bnNum(r[1]) + ' MB। সর্বোচ্চ ' + bnNum(r[2]) + ' MB।'],
+    [/^Photo is too large \(max (\d+) MB\)$/, (r) => 'ছবিটি অনেক বড় (সর্বোচ্চ ' + bnNum(r[1]) + ' MB)'],
+    [/^Too long: (.+?) s\. Maximum is (\d+) s\.$/, (r) => 'অনেক দীর্ঘ: ' + bnNum(r[1]) + ' সেকেন্ড। সর্বোচ্চ ' + bnNum(r[2]) + ' সেকেন্ড।'],
+    [/^Share this link: (.+)$/, (r) => 'এই লিংকটি শেয়ার করুন: ' + r[1]],
+    [/^(\d+) new$/, (r) => bnNum(r[1]) + 'টি নতুন'],
+    [/^Open (.+) profile$/, (r) => r[1] + ' এর প্রোফাইল খুলুন'],
+    [/^View (.+)'s stories$/, (r) => r[1] + ' এর স্টোরি দেখুন'],
+    [/^Background (\d+)$/, (r) => 'ব্যাকগ্রাউন্ড ' + bnNum(r[1])],
+    [/^(\d+[mhd]) ago$/, (r) => bnTime(r[1]) + ' আগে'],
+    [/^now ago$/, () => 'এইমাত্র'],
+  ];
+  const TR_ATTRS = ['placeholder', 'aria-label', 'title'];
+  const TR_SKIP = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEXTAREA: 1 };
+  const trState = new WeakMap();      // text node -> { orig, out }
+  const trAttrState = new WeakMap();  // element -> { attr: { orig, out } }
+  const titleEn = document.title;
+  let bnOn = false;
+  let trStarted = false;
+
+  const trPart = (p) => {
+    if (hasKey(BN_DICT, p)) return BN_DICT[p];
+    if (/^\d+[mhd]$/.test(p) || p === 'now') return bnTime(p);
+    return p;
+  };
+  function trString(s) {
+    const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s);
+    const core = m[2];
+    if (!core) return s;
+    if (hasKey(BN_DICT, core)) return m[1] + BN_DICT[core] + m[3];
+    for (const [re, fn] of BN_PATTERNS) {
+      const r = re.exec(core);
+      if (r) return m[1] + fn(r) + m[3];
+    }
+    if (core.includes(' · ')) {
+      const out = core.split(' · ').map(trPart).join(' · ');
+      if (out !== core) return m[1] + out + m[3];
+    }
+    return s;
+  }
+  // Keeps the English original, so switching back to English restores it.
+  // A node the app changed since our last write is treated as a fresh original.
+  function trText(node) {
+    const st = trState.get(node);
+    const cur = node.nodeValue;
+    const orig = st && cur === st.out ? st.orig : cur;
+    const out = bnOn ? trString(orig) : orig;
+    if (cur !== out) node.nodeValue = out;
+    trState.set(node, { orig, out });
+  }
+  function trAttrs(el) {
+    let st = trAttrState.get(el);
+    if (!st) { st = {}; trAttrState.set(el, st); }
+    for (const a of TR_ATTRS) {
+      const cur = el.getAttribute(a);
+      if (cur === null) continue;
+      const s = st[a];
+      const orig = s && cur === s.out ? s.orig : cur;
+      const out = bnOn ? trString(orig) : orig;
+      if (cur !== out) el.setAttribute(a, out);
+      st[a] = { orig, out };
+    }
+  }
+  function trWalk(node) {
+    if (node.nodeType === 3) return trText(node);
+    if (node.nodeType !== 1 || TR_SKIP[node.tagName] || node.hasAttribute('data-notr')) return;
+    trAttrs(node);
+    for (const c of node.childNodes) trWalk(c);
+  }
+  const trObserver = new MutationObserver((records) => {
+    if (!bnOn) return;
+    for (const r of records) {
+      if (r.type === 'childList') r.addedNodes.forEach((n) => trWalk(n));
+      else if (r.type === 'characterData') trWalk(r.target);
+      else if (r.type === 'attributes' && r.target.nodeType === 1) trAttrs(r.target);
+    }
+  });
+
+  // Browser dialogs are not in the page, so translate their text here.
+  const nativeAlert = window.alert.bind(window);
+  const nativeConfirm = window.confirm.bind(window);
+  const nativePrompt = window.prompt.bind(window);
+  window.alert = (m) => nativeAlert(bnOn ? trString(String(m)) : m);
+  window.confirm = (m) => nativeConfirm(bnOn ? trString(String(m)) : m);
+  window.prompt = (m, ...rest) => nativePrompt(bnOn ? trString(String(m)) : m, ...rest);
+
+  function currentLang() {
+    try { return localStorage.getItem('pulsaa-lang') === 'bn' ? 'bn' : 'en'; } catch (e) { return 'en'; }
+  }
+  function applyLang() {
+    bnOn = currentLang() === 'bn';
+    document.documentElement.lang = bnOn ? 'bn' : 'en';
+    trWalk(document.body);
+    document.title = bnOn ? trString(titleEn) : titleEn;
+    if (!trStarted) {
+      trStarted = true;
+      trObserver.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: TR_ATTRS });
+    }
+  }
+  function toggleLang() {
+    const next = currentLang() === 'bn' ? 'en' : 'bn';
+    try { localStorage.setItem('pulsaa-lang', next); } catch (e) { /* storage blocked: applies for this visit */ }
+    applyLang();
+    renderProfile();
+    toast(next === 'bn' ? 'Bangla is on' : 'English is on');
+  }
+
+
+  /* ---------- step 7: two-step verification (authenticator app) ---------- */
+  function showMfaLogin(on) {
+    $('#authForm').classList.toggle('hidden', on);
+    $('#mfaLoginForm').classList.toggle('hidden', !on);
+    $('#seg').classList.toggle('hidden', on);
+    $('#forgotBtn').classList.toggle('hidden', on);
+  }
+
+  async function submitMfaLogin(e) {
+    e.preventDefault();
+    $('#mfaLoginErr').textContent = '';
+    const code = $('#mfaLoginCode').value.trim();
+    const { data: factors, error: listErr } = await db.auth.mfa.listFactors();
+    if (listErr) { $('#mfaLoginErr').textContent = friendly(listErr); return; }
+    const totp = ((factors && factors.totp) || [])[0];
+    if (!totp) { $('#mfaLoginErr').textContent = 'No authenticator app is set up for this account.'; return; }
+    const { error } = await db.auth.mfa.challengeAndVerify({ factorId: totp.id, code });
+    if (error) { $('#mfaLoginErr').textContent = 'Wrong code. Try again.'; return; }
+    showMfaLogin(false);
+    await enterApp();
+  }
+
+  async function mfaSetup() {
+    const { data, error } = await db.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Pulsaa' });
+    if (error) return toast(friendly(error));
+    $('#mfaBox').innerHTML = `
+      <div class="mfa-qr">${data.totp.qr_code}</div>
+      <p class="note">Scan this QR code with Google Authenticator, then type the 6-digit code below.</p>
+      <div class="field"><label for="mfaCode">6-digit code</label><input id="mfaCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>
+      <button class="btn btn-primary block" id="mfaConfirm" type="button" data-factor="${esc(data.id)}">Turn on</button>`;
+  }
+
+  async function mfaConfirm(factorId) {
+    const code = ($('#mfaCode') ? $('#mfaCode').value : '').trim();
+    const { error } = await db.auth.mfa.challengeAndVerify({ factorId, code });
+    if (error) return toast('Wrong code. Try again.');
+    $('#mfaBox').innerHTML = '';
+    toast('Two-step verification is on');
+  }
+
   /* ---------- step 4: security and people lists ---------- */
   function openSecurity() {
     const email = (state.session && state.session.user && state.session.user.email) || '';
@@ -1973,7 +2504,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
       state.viewPosts = saved;
     }
     const actions = isMe
-      ? `<button class="btn btn-ghost" type="button" data-pact="edit">Edit profile</button><button class="btn btn-ghost" type="button" data-pact="security">Security</button><button class="btn btn-ghost" type="button" data-pact="theme">${document.documentElement.dataset.theme === 'light' ? 'Dark mode' : 'Light mode'}</button><button class="btn btn-ghost" type="button" data-pact="logout">Log out</button>${state.me.role === 'admin' ? '<button class="btn btn-primary" type="button" data-pact="admin">Admin panel</button>' : ''}`
+      ? `<button class="btn btn-ghost" type="button" data-pact="edit">Edit profile</button><button class="btn btn-ghost" type="button" data-pact="security">Security</button><button class="btn btn-ghost" type="button" data-pact="lang">${currentLang() === 'bn' ? 'English' : 'বাংলা'}</button><button class="btn btn-ghost" type="button" data-pact="theme">${document.documentElement.dataset.theme === 'light' ? 'Dark mode' : 'Light mode'}</button><button class="btn btn-ghost" type="button" data-pact="logout">Log out</button>${state.me.role === 'admin' ? '<button class="btn btn-primary" type="button" data-pact="admin">Admin panel</button>' : ''}`
       : blocked
         ? `<button class="btn btn-ghost" type="button" data-pact="unblock" data-uid="${p.id}">Unblock</button>`
         : `<button class="btn btn-ghost" type="button" data-pact="message" data-uid="${p.id}">Message</button><button class="btn ${following ? 'btn-ghost' : 'btn-primary'}" type="button" data-pact="follow" data-uid="${p.id}">${following ? 'Following' : 'Follow'}</button><button class="btn btn-ghost" type="button" data-pact="block" data-uid="${p.id}">Block</button><button class="btn btn-ghost" type="button" data-pact="report-user" data-uid="${p.id}">Report</button>`;
@@ -2908,6 +3439,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     const b = e.target.closest('[data-pact]');
     if (!b) return;
     if (b.dataset.pact === 'theme') return toggleTheme();
+    if (b.dataset.pact === 'lang') return toggleLang();
     if (b.dataset.pact === 'security') return openSecurity();
     if (b.dataset.pact === 'logout') return db.auth.signOut();
     if (b.dataset.pact === 'admin') return setView('admin');
@@ -2937,6 +3469,14 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
   $('#secPrivate').addEventListener('change', togglePrivate);
   $('#secNotes').addEventListener('change', toggleNotes);
   $('#secDelete').addEventListener('click', deleteAccount);
+  $('#mfaSetupBtn').addEventListener('click', mfaSetup);
+  $('#mfaBox').addEventListener('click', (e) => {
+    const b = e.target.closest('#mfaConfirm');
+    if (b) mfaConfirm(b.dataset.factor);
+  });
+  $('#mfaLoginForm').addEventListener('submit', submitMfaLogin);
+  $('#mfaLoginOut').addEventListener('click', () => db.auth.signOut());
+  applyLang();
   $('#vFoot').addEventListener('submit', (e) => { if (e.target.id === 'sReply') sendStoryReply(e); });
   $('#vFoot').addEventListener('click', (e) => {
     const b = e.target.closest('[data-sreplies]');
