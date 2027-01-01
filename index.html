@@ -3434,9 +3434,9 @@ html[data-theme="light"] #meView .prof-actions .btn-ghost{background:#fff}
     if (act === 'notes' || act === 'activity') return openNotes();
     if (act === 'blocked') return openBlockedInfo();
     if (act === 'monetize') return openInfo('Monetize', '<p class="empty-note">Monetization rules will be added later.</p>');
-    if (act === 'help') return openInfo('Help center', '<p class="empty-note">Help and contact details will be added here.</p>');
-    if (act === 'privacy-policy') return openInfo('Privacy policy', '<p class="empty-note">Privacy policy will be added here.</p>');
-    if (act === 'terms') return openInfo('Terms of use', '<p class="empty-note">Terms of use will be added here.</p>');
+    if (act === 'help') return openInfo('Help center', '<p class="empty-note">Email us: <a href="mailto:mdgimmim60@gmail.com" style="color:#f9a8d4">mdgimmim60@gmail.com</a></p>');
+    if (act === 'privacy-policy') return window.open('privacy.html', '_blank', 'noopener');
+    if (act === 'terms') return window.open('terms.html', '_blank', 'noopener');
     if (act === 'admin') return setView('admin');
     if (act === 'logout') return db.auth.signOut();
     if (act === 'delete') return deleteAccount();
