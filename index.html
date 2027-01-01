@@ -211,6 +211,10 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 .prof-stats span{font-size:12px;color:var(--muted)}
 .prof-actions{display:flex;gap:8px;margin:0 16px 14px}
 #meView .prof-actions .btn{flex:1;margin:0;width:auto}
+.prof-top{display:flex;justify-content:flex-end;padding:8px 12px 0}
+.more-row{width:100%;display:flex;align-items:center;justify-content:space-between;min-height:48px;margin:0 0 8px;padding:12px 14px;border:0;border-radius:12px;background:#1c1c22;color:var(--text);font-size:15px;text-align:left}
+.more-row span{color:#888}
+.more-row.danger{color:#fb7185}
 .search-input{display:block;width:calc(100% - 32px);margin:0 16px 14px;min-height:48px;padding:12px 14px;border-radius:14px;background:#0f0f13;border:1px solid var(--line);font-size:16px;color:var(--text)}
 .user-row{display:flex;align-items:center;gap:12px;width:calc(100% - 32px);margin:0 16px 10px;padding:12px;min-height:56px;background:var(--card);border:1px solid var(--line);border-radius:14px;text-align:left;color:var(--text)}
 
@@ -457,6 +461,39 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
 .sreply .vmini{min-height:44px;flex:none}
 #vFoot{flex-wrap:wrap}
 #peopleSheet{z-index:80}
+
+/* ===== clean profile + inbox look (TikTok-style layout, Pulsaa colours) ===== */
+#meView .prof-head{background:none;border:0;box-shadow:none;border-radius:0;margin:0;padding:6px 20px 14px;overflow:visible;gap:4px}
+#meView .prof-head::after{display:none}
+#meView .prof-head .avatar.xl{width:96px;height:96px;font-size:32px;border:0;box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--pink)}
+#meView .prof-head .name{font-size:20px;font-weight:800;letter-spacing:-.2px;margin-top:10px}
+#meView .prof-head .handle{font-size:14px;color:var(--muted)}
+#meView .prof-head .bio{font-size:14px;line-height:1.45;color:#d4d4d8;max-width:320px;margin-top:6px}
+#meView .prof-stats{display:flex;justify-content:center;gap:34px;margin:14px 16px 14px;padding:0;background:none;border:0;box-shadow:none}
+#meView .prof-stats>div{padding:0;background:none;border:0;box-shadow:none;transform:none}
+#meView .prof-stats b{font-size:17px;font-weight:800;background:none;-webkit-background-clip:border-box;background-clip:border-box;color:var(--text)}
+#meView .prof-stats span{font-size:12px;color:var(--muted);margin-top:1px}
+#meView .prof-actions{gap:8px;margin:0 16px 16px}
+#meView .prof-actions .btn{min-height:44px;border-radius:12px;font-size:15px;font-weight:700;box-shadow:none}
+#meView .prof-actions .btn-primary{box-shadow:none}
+#meView .prof-actions .btn-ghost{background:#1c1c22;border:1px solid var(--line);box-shadow:none}
+#meView .section-sub{margin:20px 16px 10px;font-size:12px}
+html[data-theme="light"] .prof-head{background:none;border:0;box-shadow:none}
+html[data-theme="light"] .prof-stats>div{background:none;border:0;box-shadow:none}
+html[data-theme="light"] .prof-stats>div b{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#16161d}
+html[data-theme="light"] .prof-head .bio{color:#3a3a46}
+html[data-theme="light"] #meView .prof-actions .btn-ghost{background:#fff}
+
+/* inbox: flat list rows like a chat app */
+#inboxView .conv-row{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;margin:0;padding:10px 16px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none}
+#inboxView .conv-row:hover,#inboxView .conv-row:active{background:rgba(255,255,255,.03)}
+#inboxView .conv-row .avatar.sm{width:48px;height:48px;font-size:16px}
+#inboxView .conv-row .grow{display:flex;flex-direction:column;flex:1;min-width:0}
+#inboxView .conv-row .name{display:block;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#inboxView .conv-row .conv-last{margin-top:2px;font-size:13px}
+#inboxView .conv-row.unread .name{color:var(--text)}
+#inboxView .req-row{margin:0;padding:14px 16px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;box-shadow:none}
+#inboxView .req-row .btn{min-height:40px;font-size:14px}
 </style>
 </head>
 <body>
@@ -760,6 +797,26 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
       <label class="chk-row"><input type="checkbox" id="secNotes"> Notifications on (likes, comments, follows)</label>
       <h3 class="section-sub">Danger zone</h3>
       <button class="btn btn-ghost block" id="secDelete" type="button" style="color:#fb7185">Delete my account</button>
+    </div>
+  </div>
+
+  <!-- ================= 3-DOT SETTINGS MENU ================= -->
+  <div class="overlay hidden" id="moreSheet" role="dialog" aria-modal="true" aria-labelledby="moreTitle">
+    <div class="sheet tall">
+      <div class="sheet-head">
+        <h2 id="moreTitle">Settings</h2>
+        <button class="icon-btn" type="button" data-close="moreSheet" aria-label="Close">×</button>
+      </div>
+      <div id="moreList"></div>
+    </div>
+  </div>
+  <div class="overlay hidden" id="infoSheet" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+    <div class="sheet tall">
+      <div class="sheet-head">
+        <h2 id="infoTitle"></h2>
+        <button class="icon-btn" type="button" data-close="infoSheet" aria-label="Close">×</button>
+      </div>
+      <div id="infoBody"></div>
     </div>
   </div>
 
@@ -1733,6 +1790,12 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     }
   }
 
+  const suggestRow = (u) => `
+    <div class="user-row" style="align-items:center">
+      <button type="button" data-open-profile="${u.id}" style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;background:none;border:0;padding:0;color:inherit;text-align:left;min-height:44px">${avatar(u.display_name, u.id, 'sm', u.avatar_url)}<div class="grow"><p class="name">${esc(u.display_name)}${vbadge(u)}</p><p class="handle">@${esc(u.username)}</p></div></button>
+      <button class="btn btn-primary small" type="button" data-suggest-follow="${u.id}">Follow</button>
+    </div>`;
+
   async function renderExplore() {
     const out = $('#searchOut');
     out.innerHTML = '<p class="empty-note">Loading…</p>';
@@ -1743,6 +1806,15 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     if (error) { out.innerHTML = `<p class="empty-note">${esc(friendly(error))}</p>`; return; }
     const trending = (data || []).filter(visible);
     const latest = state.posts.filter(visible).slice(0, 12);
+    const { data: people } = await db.from('profiles')
+      .select('id,username,display_name,avatar_url,verified')
+      .eq('banned', false)
+      .neq('id', state.me.id)
+      .order('created_at', { ascending: false })
+      .limit(40);
+    const suggest = (people || [])
+      .filter((u) => !state.blockedIds.has(u.id) && !state.follows.has(`${state.me.id}>${u.id}`))
+      .slice(0, 8);
     state.extraPosts = trending;
     // trending hashtags: count #tags in the 200 newest captions
     const { data: recent } = await db.from('posts').select('caption').order('created_at', { ascending: false }).limit(200);
@@ -1756,6 +1828,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     const tags = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 10);
     out.innerHTML = `
       <p class="empty-note">Type a name, a word or a #hashtag above.</p>
+      ${suggest.length ? `<h3 class="section-sub">Suggested people</h3>${suggest.map(suggestRow).join('')}` : ''}
       <h3 class="section-sub">Trending hashtags</h3>
       <div class="chips" style="padding:0 16px 8px">${tags.map(([t, n]) => `<button class="chip" type="button" data-tag="${esc(t)}">#${esc(t)} · ${n}</button>`).join('') || '<p class="empty-note">No hashtags yet.</p>'}</div>
       <h3 class="section-sub">Trending</h3>
@@ -1998,6 +2071,25 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     'Post updated': 'পোস্ট আপডেট হয়েছে',
     'Posted!': 'পোস্ট হয়েছে!',
     'Posts': 'পোস্ট',
+    'Settings': 'সেটিংস',
+    'Preferences': 'পছন্দ',
+    'Earn': 'আয়',
+    'Support': 'সহায়তা',
+    'Session': 'সেশন',
+    'Manage account': 'অ্যাকাউন্ট পরিচালনা',
+    'Activity centre': 'কার্যকলাপ কেন্দ্র',
+    'Clear cache': 'ক্যাশ মুছুন',
+    'Cache cleared': 'ক্যাশ মুছে ফেলা হয়েছে',
+    'Could not clear cache': 'ক্যাশ মোছা যায়নি',
+    'Monetize': 'মনিটাইজ',
+    'Help center': 'সহায়তা কেন্দ্র',
+    'Privacy policy': 'গোপনীয়তা নীতি',
+    'Terms of use': 'ব্যবহারের শর্তাবলি',
+    'English': 'ইংরেজি',
+    'Monetization rules will be added later.': 'মনিটাইজেশনের নিয়ম পরে যোগ করা হবে।',
+    'Help and contact details will be added here.': 'সহায়তা ও যোগাযোগের তথ্য এখানে যোগ করা হবে।',
+    'Privacy policy will be added here.': 'গোপনীয়তা নীতি এখানে যোগ করা হবে।',
+    'Terms of use will be added here.': 'ব্যবহারের শর্ত এখানে যোগ করা হবে।',
     'Privacy': 'গোপনীয়তা',
     'Private account (only followers see my posts)': 'প্রাইভেট অ্যাকাউন্ট (শুধু ফলোয়াররা পোস্ট দেখবে)',
     'Profile': 'প্রোফাইল',
@@ -2071,6 +2163,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     'This username is already taken.': 'এই ইউজারনেমটি আগে থেকেই নেওয়া।',
     'Tip: show the main subject or action in the first 3 seconds.': 'টিপ: প্রথম ৩ সেকেন্ডে মূল বিষয় বা কাজটি দেখান।',
     'Trending': 'ট্রেন্ডিং',
+    'Suggested people': 'যাদের আপনি ফলো করতে পারেন',
     'Trending hashtags': 'ট্রেন্ডিং হ্যাশট্যাগ',
     'Nothing trending yet.': 'এখনো কিছু ট্রেন্ড করছে না।',
     'Turn on': 'চালু করুন',
@@ -2325,6 +2418,66 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     $('#securitySheet').classList.remove('hidden');
   }
 
+  /* ---------- 3-dot settings menu (own profile) ---------- */
+  function moreRow(act, label, danger) {
+    return `<button class="more-row${danger ? ' danger' : ''}" type="button" data-more-act="${act}">${label}<span aria-hidden="true">›</span></button>`;
+  }
+  function openMore() {
+    const isAdmin = !!(state.me && state.me.role === 'admin');
+    const light = document.documentElement.dataset.theme === 'light';
+    const langLabel = currentLang() === 'bn' ? 'English' : 'বাংলা';
+    $('#moreList').innerHTML = `
+      <h3 class="section-sub">Account</h3>
+      ${moreRow('edit', 'Edit profile')}
+      ${moreRow('manage', 'Manage account')}
+      ${moreRow('privacy', 'Privacy')}
+      ${moreRow('notes', 'Notifications')}
+      ${moreRow('activity', 'Activity centre')}
+      ${moreRow('blocked', 'Blocked users')}
+      <h3 class="section-sub">Preferences</h3>
+      ${moreRow('lang', langLabel)}
+      ${moreRow('theme', light ? 'Dark mode' : 'Light mode')}
+      ${moreRow('clear', 'Clear cache')}
+      <h3 class="section-sub">Earn</h3>
+      ${moreRow('monetize', 'Monetize')}
+      <h3 class="section-sub">Support</h3>
+      ${moreRow('help', 'Help center')}
+      ${moreRow('privacy-policy', 'Privacy policy')}
+      ${moreRow('terms', 'Terms of use')}
+      ${isAdmin ? '<h3 class="section-sub">Admin</h3>' + moreRow('admin', 'Admin panel') : ''}
+      <h3 class="section-sub">Session</h3>
+      ${moreRow('logout', 'Log out')}
+      ${moreRow('delete', 'Delete my account', true)}`;
+    $('#moreSheet').classList.remove('hidden');
+  }
+  function openInfo(title, html) {
+    $('#infoTitle').textContent = title;
+    $('#infoBody').innerHTML = html;
+    $('#infoSheet').classList.remove('hidden');
+  }
+  async function openBlockedInfo() {
+    const ids = [...state.blockedIds];
+    let people = [];
+    if (ids.length) {
+      const { data } = await db.from('profiles').select('id,username,display_name,avatar_url').in('id', ids);
+      people = data || [];
+    }
+    openInfo('Blocked users', people.length
+      ? people.map((u) => `<div class="row">${avatar(u.display_name, u.id, 'sm', u.avatar_url)}<div class="grow"><p class="name">${esc(u.display_name)}</p><p class="handle">@${esc(u.username)}</p></div><button class="btn btn-ghost small" type="button" data-unblock-id="${u.id}">Unblock</button></div>`).join('')
+      : '<p class="empty-note">No blocked users.</p>');
+  }
+  async function clearCache() {
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+      toast('Cache cleared');
+    } catch (e) {
+      toast('Could not clear cache');
+    }
+  }
+
   async function changePassword() {
     const p1 = $('#secPass').value;
     const p2 = $('#secPass2').value;
@@ -2504,7 +2657,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
       state.viewPosts = saved;
     }
     const actions = isMe
-      ? `<button class="btn btn-ghost" type="button" data-pact="edit">Edit profile</button><button class="btn btn-ghost" type="button" data-pact="security">Security</button><button class="btn btn-ghost" type="button" data-pact="lang">${currentLang() === 'bn' ? 'English' : 'বাংলা'}</button><button class="btn btn-ghost" type="button" data-pact="theme">${document.documentElement.dataset.theme === 'light' ? 'Dark mode' : 'Light mode'}</button><button class="btn btn-ghost" type="button" data-pact="logout">Log out</button>${state.me.role === 'admin' ? '<button class="btn btn-primary" type="button" data-pact="admin">Admin panel</button>' : ''}`
+      ? `<button class="btn btn-ghost" type="button" data-pact="edit">Edit profile</button>`
       : blocked
         ? `<button class="btn btn-ghost" type="button" data-pact="unblock" data-uid="${p.id}">Unblock</button>`
         : `<button class="btn btn-ghost" type="button" data-pact="message" data-uid="${p.id}">Message</button><button class="btn ${following ? 'btn-ghost' : 'btn-primary'}" type="button" data-pact="follow" data-uid="${p.id}">${following ? 'Following' : 'Follow'}</button><button class="btn btn-ghost" type="button" data-pact="block" data-uid="${p.id}">Block</button><button class="btn btn-ghost" type="button" data-pact="report-user" data-uid="${p.id}">Report</button>`;
@@ -2539,7 +2692,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
             </div>`).join('')
         : '<p class="empty-note">No blocked users.</p>'}`;
     }
-    el.innerHTML = `
+    el.innerHTML = `${isMe ? '<div class="prof-top"><button class="icon-btn" type="button" data-pact="more" aria-label="More options">⋮</button></div>' : ''}
       <div class="prof-head">
         ${avatar(p.display_name, p.id, 'xl', p.avatar_url)}
         <p class="name" style="font-size:18px">${esc(p.display_name)}${vbadge(p)}${p.role === 'admin' ? '<span class="tag-admin">admin</span>' : ''}</p>
@@ -3268,6 +3421,32 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
   };
   $('#userBtn').addEventListener('click', (e) => { e.stopPropagation(); toggleMenu(); });
   $('#menuLogout').addEventListener('click', () => db.auth.signOut());
+  $('#moreList').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-more-act]');
+    if (!b) return;
+    const act = b.dataset.moreAct;
+    if (act === 'lang') { toggleLang(); openMore(); return; }
+    if (act === 'theme') { toggleTheme(); openMore(); return; }
+    if (act === 'clear') { clearCache(); return; }
+    $('#moreSheet').classList.add('hidden');
+    if (act === 'edit') return openEditProfile();
+    if (act === 'manage' || act === 'privacy') return openSecurity();
+    if (act === 'notes' || act === 'activity') return openNotes();
+    if (act === 'blocked') return openBlockedInfo();
+    if (act === 'monetize') return openInfo('Monetize', '<p class="empty-note">Monetization rules will be added later.</p>');
+    if (act === 'help') return openInfo('Help center', '<p class="empty-note">Help and contact details will be added here.</p>');
+    if (act === 'privacy-policy') return openInfo('Privacy policy', '<p class="empty-note">Privacy policy will be added here.</p>');
+    if (act === 'terms') return openInfo('Terms of use', '<p class="empty-note">Terms of use will be added here.</p>');
+    if (act === 'admin') return setView('admin');
+    if (act === 'logout') return db.auth.signOut();
+    if (act === 'delete') return deleteAccount();
+  });
+  $('#infoBody').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-unblock-id]');
+    if (!b) return;
+    await setBlock(b.dataset.unblockId, false);
+    openBlockedInfo();
+  });
   document.addEventListener('click', (e) => { if (!e.target.closest('.menu-wrap')) toggleMenu(false); });
 
   // header & tabs
@@ -3429,6 +3608,14 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
     $('#reactSheet').classList.add('hidden');
     setReaction(state.reactFor, b.dataset.react);
   });
+  // suggested people: follow button
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-suggest-follow]');
+    if (!b) return;
+    b.disabled = true;
+    await toggleFollow(b.dataset.suggestFollow);
+    renderExplore();
+  });
   // profiles, search, follow, edit
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-open-profile]');
@@ -3438,6 +3625,7 @@ html[data-theme="light"] .banner{background:#fde7ef;color:#9f1239}
   $('#meView').addEventListener('click', (e) => {
     const b = e.target.closest('[data-pact]');
     if (!b) return;
+    if (b.dataset.pact === 'more') return openMore();
     if (b.dataset.pact === 'theme') return toggleTheme();
     if (b.dataset.pact === 'lang') return toggleLang();
     if (b.dataset.pact === 'security') return openSecurity();
