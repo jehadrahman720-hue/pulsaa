@@ -494,6 +494,60 @@ html[data-theme="light"] #meView .prof-actions .btn-ghost{background:#fff}
 #inboxView .conv-row.unread .name{color:var(--text)}
 #inboxView .req-row{margin:0;padding:14px 16px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;box-shadow:none}
 #inboxView .req-row .btn{min-height:40px;font-size:14px}
+
+/* ===== TikTok-style full-screen Home and Reels ===== */
+body[data-view="feed"] .topbar,body[data-view="reels"] .topbar{position:fixed;top:0;left:0;right:0;margin:0 auto;max-width:480px;z-index:30;background:linear-gradient(180deg,rgba(0,0,0,.75),rgba(0,0,0,0));border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+body[data-view="feed"] #feedView,body[data-view="reels"] #reelsView{position:fixed;top:0;bottom:0;left:0;right:0;margin:0 auto;max-width:480px;height:100%;z-index:1;overflow:hidden}
+body[data-view="feed"] #feed,body[data-view="reels"] #reelsView{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none}
+body[data-view="feed"] #feed::-webkit-scrollbar,body[data-view="reels"] #reelsView::-webkit-scrollbar{display:none}
+body[data-view="feed"] .reel,body[data-view="reels"] .reel{height:100%;scroll-snap-align:start;background:#000}
+body[data-view="feed"] .stories{position:absolute;top:calc(env(safe-area-inset-top) + 60px);left:0;right:0;z-index:5;padding:2px 12px;background:none}
+body[data-view="feed"] .stories .avatar.xl{width:46px;height:46px;font-size:16px}
+body[data-view="feed"] .story-btn{min-height:0}
+body[data-view="feed"] .story-name{display:none}
+body[data-view="feed"] .pills{position:absolute;top:calc(env(safe-area-inset-top) + 116px);left:0;right:0;z-index:5;padding:0 12px 6px;background:none}
+body[data-view="feed"] .pill{background:rgba(0,0,0,.35);border-color:rgba(255,255,255,.18);color:#fff;min-height:36px;font-size:13px}
+body[data-view="feed"] .pill[aria-pressed="true"]{background:#fff;color:#000;border-color:#fff}
+.reel video,.slide-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.slide-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:160px 30px 170px}
+.slide-text p{margin:0;font-size:26px;font-weight:800;line-height:1.35;color:#fff;text-align:center;text-shadow:0 2px 14px rgba(0,0,0,.35);word-break:break-word}
+.slide-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.45) 0%,rgba(0,0,0,0) 24%,rgba(0,0,0,0) 55%,rgba(0,0,0,.8) 100%)}
+.sound{top:auto;right:12px;bottom:calc(178px + env(safe-area-inset-bottom));min-height:34px;padding:0 12px;font-size:12px}
+.reel-side{right:8px;bottom:calc(110px + env(safe-area-inset-bottom));gap:14px;z-index:2}
+.av-follow{position:relative;width:52px;height:52px;margin-bottom:6px;padding:0;border:0;background:none}
+.av-follow .avatar.sm{width:52px;height:52px;font-size:17px;box-shadow:0 0 0 2px #fff}
+.side-btn{min-width:52px;min-height:52px;gap:3px;padding:0;border:0;border-radius:0;background:none;color:#fff;font-size:12px;font-weight:700;text-shadow:0 1px 8px rgba(0,0,0,.55)}
+.side-btn .ico{width:30px;height:30px}
+.side-btn.liked{color:var(--pink)}
+.side-btn.danger{color:#fb7185}
+.reel-info{left:14px;right:84px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:2;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.reel-info .name{color:#fff;font-size:16px;font-weight:800}
+.reel-info .caption{margin:4px 0 0;color:#f4f4f5;font-size:14px;line-height:1.45}
+.slide-empty{color:#fff;padding-top:140px}
+.reel-info{left:12px;right:76px;bottom:calc(74px + env(safe-area-inset-bottom))}
+.info-row{display:flex;align-items:center;gap:10px}
+.info-av{flex:none;display:inline-flex}
+.info-av .avatar.sm{width:38px;height:38px;font-size:13px;box-shadow:0 0 0 2px #fff}
+.info-name{min-width:0;flex:1}
+.info-name .name{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
+.follow-btn{flex:none;min-height:34px;padding:0 16px;border-radius:8px;border:1px solid #fff;background:transparent;color:#fff;font-weight:700;font-size:14px}
+.follow-btn.on{background:rgba(255,255,255,.18);border-color:transparent}
+.reel-info .caption{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.reel-info .music{margin:6px 0 0;font-size:13px;color:#f4f4f5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.follow-plus{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);width:22px;height:22px;border-radius:50%;background:var(--pink);color:#fff;font-size:16px;line-height:22px;text-align:center;font-weight:800;box-shadow:0 0 0 2px #000}
+body[data-view="feed"] .bottomnav,body[data-view="reels"] .bottomnav{left:0;right:0;bottom:0;max-width:480px;margin:0 auto;height:calc(58px + env(safe-area-inset-bottom));padding:0 4px env(safe-area-inset-bottom);border-radius:0;background:#000;border:0;border-top:1px solid rgba(255,255,255,.08);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+body[data-view="feed"] .bottomnav button,body[data-view="reels"] .bottomnav button{color:rgba(255,255,255,.55)}
+body[data-view="feed"] .bottomnav button[aria-pressed="true"],body[data-view="reels"] .bottomnav button[aria-pressed="true"]{color:#fff}
+body[data-view="feed"] .bottomnav .plus,body[data-view="reels"] .bottomnav .plus{width:50px;height:36px;min-height:36px;border-radius:12px;margin:0 6px;box-shadow:none}
+html[data-theme="light"] body[data-view="feed"] .bottomnav,html[data-theme="light"] body[data-view="reels"] .bottomnav{background:#000;border-top-color:rgba(255,255,255,.08)}
+html[data-theme="light"] body[data-view="feed"] .bottomnav button,html[data-theme="light"] body[data-view="reels"] .bottomnav button{color:rgba(255,255,255,.55)}
+html[data-theme="light"] body[data-view="feed"] .bottomnav button[aria-pressed="true"],html[data-theme="light"] body[data-view="reels"] .bottomnav button[aria-pressed="true"]{color:#fff}
+body[data-view="feed"] .bottomnav .plus,body[data-view="reels"] .bottomnav .plus{color:#fff}
+html[data-theme="light"] body[data-view="feed"] .wordmark,html[data-theme="light"] body[data-view="reels"] .wordmark{color:#fff}
+html[data-theme="light"] body[data-view="feed"] .topbar .wordmark,html[data-theme="light"] body[data-view="reels"] .topbar .wordmark{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#fff}
+html[data-theme="light"] body[data-view="feed"] .pill,html[data-theme="light"] body[data-view="feed"] .pill[aria-pressed="false"]{background:rgba(0,0,0,.35);color:#fff;border-color:rgba(255,255,255,.18)}
+html[data-theme="light"] body[data-view="feed"] .pill[aria-pressed="true"]{background:#fff;color:#000;border-color:#fff}
+html[data-theme="light"] body[data-view="feed"] .reel-info .name,html[data-theme="light"] body[data-view="feed"] .reel-info .caption{color:#fff}
 </style>
 </head>
 <body>
@@ -1271,6 +1325,7 @@ html[data-theme="light"] #meView .prof-actions .btn-ghost{background:#fff}
   const VIEW_IDS = { feed: '#feedView', reels: '#reelsView', inbox: '#inboxView', ai: '#aiView', search: '#searchView', me: '#meView', admin: '#adminView' };
   function setView(v) {
     state.view = v;
+    document.body.dataset.view = v;
     Object.entries(VIEW_IDS).forEach(([name, sel]) => $(sel).classList.toggle('hidden', name !== v));
     $$('[data-nav]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.nav === v)));
     if (v === 'admin') renderAdmin();
@@ -1292,7 +1347,7 @@ html[data-theme="light"] #meView .prof-actions .btn-ghost{background:#fff}
     const more = state.posts.length >= state.postLimit
       ? '<div style="padding:4px 16px 16px"><button class="btn btn-ghost block" type="button" data-more>Load more posts</button></div>'
       : '';
-    $('#feed').innerHTML = (list.length ? list.map(postCard).join('') : '<p class="empty">No posts here yet.</p>') + more;
+    mountSlides($('#feed'), list, more);
   }
 
   function actionButtons(p, liked, canDelete, saved) {
@@ -1336,34 +1391,47 @@ html[data-theme="light"] #meView .prof-actions .btn-ghost{background:#fff}
       </article>`;
   }
 
-  /* ---------- reels ---------- */
-  function renderReels() {
-    const el = $('#reelsView');
+  /* ---------- full-screen slides (Home + Reels, TikTok-style) ---------- */
+  const SLIDE_GRADS = ['linear-gradient(135deg,#ff2e63,#7c3aed)', 'linear-gradient(135deg,#f97316,#ec4899)', 'linear-gradient(135deg,#0ea5e9,#6366f1)', 'linear-gradient(135deg,#10b981,#0ea5e9)'];
+  const slideGrad = (id) => SLIDE_GRADS[[...String(id)].reduce((n, c) => n + c.charCodeAt(0), 0) % SLIDE_GRADS.length];
+  function slideCard(p) {
+    const a = p.author || { username: 'unknown', display_name: 'Creator' };
+    const liked = state.likedIds.has(p.id);
+    const saved = state.savedIds.has(p.id);
+    const canDelete = p.user_id === state.me.id || state.me.role === 'admin';
+    const following = state.follows.has(`${state.me.id}>${p.user_id}`);
+    let bg = '';
+    if (p.kind === 'video') bg = `<video src="${esc(publicUrl(p.media_path))}" loop muted playsinline preload="metadata"></video><button class="sound" type="button" data-sound>Sound off</button>`;
+    else if (p.kind === 'photo') bg = `<img class="slide-img" src="${esc(publicUrl(p.media_path))}" alt="" loading="lazy">`;
+    else bg = `<div class="slide-text" style="background:${slideGrad(p.id)}"><p>${richText(p.caption)}</p></div>`;
+    const caption = p.kind === 'text' ? '' : `<p class="caption">${richText(p.caption)}</p>`;
+    return `
+      <section class="reel slide" data-pid="${p.id}">
+        ${bg}
+        <div class="slide-shade" aria-hidden="true"></div>
+        <div class="reel-side">
+          <button class="av-follow" type="button" data-open-profile="${p.user_id}" aria-label="Open profile">${avatar(a.display_name, p.user_id, 'sm', a.avatar_url)}<span class="follow-plus" aria-hidden="true">+</span></button>
+          <button class="side-btn${liked ? ' liked' : ''}" type="button" data-action="like" aria-label="Like">${likeIcon(p.id)}<span>${p.like_count}</span></button>
+          <button class="side-btn" type="button" data-action="comment" aria-label="Comments">${icon(ICON.comment)}<span>${p.comment_count}</span></button>
+          <button class="side-btn${saved ? ' liked' : ''}" type="button" data-action="save" aria-label="Save post">${icon(ICON.bookmark, saved)}<span>Save</span></button>
+          <button class="side-btn" type="button" data-action="share" aria-label="Share">${icon(ICON.share)}<span>Share</span></button>
+          <button class="side-btn" type="button" data-action="report" aria-label="Report post">${icon(ICON.flag)}</button>
+          ${canDelete ? `<button class="side-btn danger" type="button" data-action="delete" aria-label="Delete post">${icon(ICON.trash)}</button>` : ''}
+        </div>
+        <div class="reel-info">
+          <div class="info-row">
+            <span class="info-av" data-open-profile="${p.user_id}">${avatar(a.display_name, p.user_id, 'sm', a.avatar_url)}</span>
+            <div class="info-name" data-open-profile="${p.user_id}"><p class="name">${esc(a.display_name)}${vbadge(a)}</p></div>
+            ${p.user_id === state.me.id ? '' : `<button class="follow-btn${following ? ' on' : ''}" type="button" data-slide-follow="${p.user_id}">${following ? 'Following' : 'Follow'}</button>`}
+          </div>
+          ${caption}
+          <p class="music">♫ Original sound · @${esc(a.username)}</p>
+        </div>
+      </section>`;
+  }
+  function mountSlides(el, list, extra) {
     if (state.reelObserver) state.reelObserver.disconnect();
-    const reels = state.posts.filter((p) => p.kind === 'video' && visible(p));
-    if (!reels.length) {
-      el.innerHTML = '<p class="empty">No reels yet. Tap + to post the first one.</p>';
-      return;
-    }
-    el.innerHTML = reels.map((p) => {
-      const a = p.author || { display_name: 'Creator' };
-      const liked = state.likedIds.has(p.id);
-      return `
-        <section class="reel" data-pid="${p.id}">
-          <video src="${esc(publicUrl(p.media_path))}" loop muted playsinline preload="metadata"></video>
-          <button class="sound" type="button" data-sound>Sound off</button>
-          <div class="reel-side">
-            <button class="side-btn${liked ? ' liked' : ''}" type="button" data-action="like" aria-label="Like">${likeIcon(p.id)}<span>${p.like_count}</span></button>
-            <button class="side-btn" type="button" data-action="comment" aria-label="Comments">${icon(ICON.comment)}<span>${p.comment_count}</span></button>
-            <button class="side-btn" type="button" data-action="share" aria-label="Share">${icon(ICON.share)}<span>Share</span></button>
-            <button class="side-btn" type="button" data-action="report" aria-label="Report">${icon(ICON.flag)}</button>
-          </div>
-          <div class="reel-info">
-            <p class="name">${esc(a.display_name)}</p>
-            <p class="caption">${richText(p.caption)}</p>
-          </div>
-        </section>`;
-    }).join('');
+    el.innerHTML = (list.length ? list.map(slideCard).join('') : '<p class="empty slide-empty">No posts here yet.</p>') + extra;
     state.reelObserver = new IntersectionObserver((entries) => {
       entries.forEach((en) => {
         const v = en.target.querySelector('video');
@@ -1373,6 +1441,18 @@ html[data-theme="light"] #meView .prof-actions .btn-ghost{background:#fff}
       });
     }, { threshold: [0, 0.6] });
     el.querySelectorAll('.reel').forEach((r) => state.reelObserver.observe(r));
+  }
+
+  /* ---------- reels ---------- */
+  function renderReels() {
+    const el = $('#reelsView');
+    if (state.reelObserver) state.reelObserver.disconnect();
+    const reels = state.posts.filter((p) => p.kind === 'video' && visible(p));
+    if (!reels.length) {
+      el.innerHTML = '<p class="empty">No reels yet. Tap + to post the first one.</p>';
+      return;
+    }
+    mountSlides(el, reels, '');
   }
 
   /* ---------- stories bar & viewer ---------- */
@@ -3499,13 +3579,25 @@ html[data-theme="light"] #meView .prof-actions .btn-ghost{background:#fff}
     const post = card && findPost(card.dataset.pid);
     if (post) handlePostAction(btn.dataset.action, post);
   });
-  $('#reelsView').addEventListener('click', (e) => {
+  document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-sound]');
     if (!b) return;
     const v = b.closest('.reel').querySelector('video');
     v.muted = !v.muted;
     b.textContent = v.muted ? 'Sound off' : 'Sound on';
     if (!v.muted) v.play().catch(() => {});
+  });
+
+  // follow from a reel / home slide
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-slide-follow]');
+    if (!b) return;
+    await toggleFollow(b.dataset.slideFollow);
+    const on = state.follows.has(`${state.me.id}>${b.dataset.slideFollow}`);
+    document.querySelectorAll(`[data-slide-follow="${b.dataset.slideFollow}"]`).forEach((x) => {
+      x.textContent = on ? 'Following' : 'Follow';
+      x.classList.toggle('on', on);
+    });
   });
 
   // comments
